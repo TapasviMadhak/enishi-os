@@ -75,10 +75,10 @@ SHELL_COPY = f"""# Oni OS: copy the desktop files from the live system into the 
 dontChroot: true
 timeout: 120
 script:
-  - "mkdir -p @@ROOT@@/usr/share"
-  - "rm -rf @@ROOT@@/usr/share/oni"
-  - "cp -r {KIT} @@ROOT@@/usr/share/oni"
-  - "install -Dm755 /usr/bin/oni-setup @@ROOT@@/usr/bin/oni-setup"
+  - "mkdir -p ${{ROOT}}/usr/share"
+  - "rm -rf ${{ROOT}}/usr/share/oni"
+  - "cp -r {KIT} ${{ROOT}}/usr/share/oni"
+  - "install -Dm755 /usr/bin/oni-setup ${{ROOT}}/usr/bin/oni-setup"
 i18n:
   name: "Copying the Oni OS desktop..."
 """

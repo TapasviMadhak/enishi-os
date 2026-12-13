@@ -54,6 +54,43 @@ system_setup() {
     if [ -x /usr/bin/fish ] && [ -f /etc/default/useradd ]; then
         sed -i 's|^SHELL=.*|SHELL=/usr/bin/fish|' /etc/default/useradd
     fi
+    login_screen
+    utf8_locale
+}
+
+# The installer writes e.g. LANG=en_IN for locales whose only form is UTF-8. Programs that look for
+# "UTF-8" in the name (btop, some games) then refuse to start: name the UTF-8 variant explicitly.
+utf8_locale() {
+    [ -f /etc/locale.conf ] || return 0
+    local have
+    have=$(locale -a 2>/dev/null)
+    awk -F= -v have="$have" '
+        BEGIN { n = split(have, h, "\n"); for (i = 1; i <= n; i++) ok[h[i]] = 1 }
+        $2 != "" && $2 != "C" && $2 != "POSIX" && $2 !~ /\./ && ($2 ".utf8") in ok { print $1 "=" $2 ".UTF-8"; next }
+        { print }' /etc/locale.conf > /etc/locale.conf.new && mv /etc/locale.conf.new /etc/locale.conf
+    chmod 644 /etc/locale.conf
+}
+
+# The login screen, only where greetd already is the display manager (Oni installs; install.sh --greeter).
+# noctalia-greeter when it is installed, otherwise greetd's text login. Either way Hyprland starts
+# through uwsm, which the desktop's `uwsm app` launchers need.
+login_screen() {
+    [ "$(readlink -f /etc/systemd/system/display-manager.service 2>/dev/null)" = /usr/lib/systemd/system/greetd.service ] || return 0
+    local session='uwsm start -- hyprland-uwsm.desktop' user=greeter
+    if [ -x /usr/bin/noctalia-greeter-session ] && [ -x /usr/share/noctalia-greeter/setup_greeter_system.sh ]; then
+        say "Login screen: noctalia-greeter"
+        /usr/share/noctalia-greeter/setup_greeter_system.sh >/var/log/oni-greeter-setup.log 2>&1 || true
+        id greeter >/dev/null 2>&1 || useradd -r -s /usr/bin/nologin -d /var/lib/noctalia-greeter greeter
+        usermod -d /var/lib/noctalia-greeter -s /usr/bin/nologin greeter 2>/dev/null || true
+        printf '[terminal]\nvt = 1\n\n[default_session]\ncommand = "/usr/bin/noctalia-greeter-session -- --session hyprland-uwsm"\nuser = "%s"\n' "$user" \
+            > /etc/greetd/config.toml
+    else
+        say "Login screen: text login (greetd)"
+        printf '[terminal]\nvt = 1\n\n[default_session]\ncommand = "agreety --cmd %s"\nuser = "%s"\n' "'$session'" "$user" \
+            > /etc/greetd/config.toml
+    fi
+    chown -R root:root /etc/greetd
+    chmod 644 /etc/greetd/config.toml
 }
 
 user_setup() {
@@ -64,7 +101,7 @@ user_setup() {
     if [ "$(id -u)" != 0 ] && [ "$user" != "$(id -un)" ]; then need_root; fi
     stamp=$(date +%Y%m%d-%H%M%S)
     backup="$home/.oni-backup-$stamp"
-    say "Desktop for $user (old files → ${backup/#$home/~})"
+    say "Desktop for $user (old files → ~$user/.oni-backup-$stamp)"
     # back up whatever Oni is about to replace
     while IFS= read -r -d '' f; do
         rel=${f#"$SRC/home/"}

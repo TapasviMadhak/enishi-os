@@ -17,3 +17,5 @@
 .local/share/desktop-studio/settings.py
 .local/share/wallpaper-engine/wallpaper_engine.py
 .local/share/desktop-studio/panel.py
+.config/desktop-studio/appearance.json
+.config/autostart/cachyos-hello.desktop

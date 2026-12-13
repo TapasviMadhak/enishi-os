@@ -425,7 +425,7 @@ class Settings(Adw.ApplicationWindow):
             ("network", "Network and Bluetooth", 0xF05A9, self.page_network),
             ("notifications", "Notifications", 0xF009A, self.page_notifications),
             ("appearance", "Appearance", 0xF03D8, self.page_appearance),
-            ("about", "About this laptop", 0xF02FD, self.page_about),
+            ("about", "About this computer", 0xF02FD, self.page_about),
         ]
         self.built = {}
         for key, title, glyph, _ in self.pages:

@@ -10,7 +10,7 @@
   <a href="https://github.com/TapasviMadhak/oni-os/releases/latest">Download</a>
 </p>
 
-<p align="center"><img src="docs/assets/wallpapers/oni-dusk.jpg" width="820" alt="Oni OS wallpaper: a torii gate under the moon"></p>
+<p align="center"><img src="docs/assets/screenshots/desktop.jpg" width="820" alt="The Oni OS desktop: fastfetch with the oni logo and the Appearance studio"></p>
 
 Oni OS (鬼, the horned "demon" of Japanese folklore) is **CachyOS** with a ready-made desktop on top. CachyOS is an
 Arch-based system with kernels and packages tuned for speed, and it ships Steam, Proton, Lutris and
