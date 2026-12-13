@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# desktop-admin — Oni OS root helper for performance modes, fans and battery charging.
+# desktop-admin — Enishi OS root helper for performance modes, fans and battery charging.
 # Runs through sudo without a password for the wheel group (/etc/sudoers.d/50-desktop-admin),
 # so every argument is validated and only fixed actions exist.
 #

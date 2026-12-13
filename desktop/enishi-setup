@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# oni-setup — put the Oni OS desktop on a CachyOS system.
+# enishi-setup — put the Enishi OS desktop on a CachyOS system.
 #
-#   oni-setup system [--src DIR]      (root) system files, /etc/skel, services, branding
-#   oni-setup user [NAME] [--src DIR] copy the desktop into a user's home (replaced files are backed up)
-#   oni-setup all [--src DIR]         (root) system + every existing user (uid 1000-59999)
+#   enishi-setup system [--src DIR]      (root) system files, /etc/skel, services, branding
+#   enishi-setup user [NAME] [--src DIR] copy the desktop into a user's home (replaced files are backed up)
+#   enishi-setup all [--src DIR]         (root) system + every existing user (uid 1000-59999)
 #
 # DIR is the folder holding home/, system/ and wallpapers/: the repo's desktop/ folder, or
-# /usr/share/oni on an installed system (the default).
+# /usr/share/enishi on an installed system (the default).
 set -euo pipefail
 
-SRC=/usr/share/oni
+SRC=/usr/share/enishi
 CMD=${1:-}; shift || true
 NAME=""
 while [ $# -gt 0 ]; do
@@ -19,9 +19,9 @@ while [ $# -gt 0 ]; do
         *) NAME=$1; shift ;;
     esac
 done
-[ -d "$SRC/home" ] && [ -d "$SRC/system" ] || { echo "oni-setup: no desktop files in $SRC" >&2; exit 1; }
-say() { printf '\033[38;2;229;56;59m👹 %s\033[0m\n' "$*"; }
-need_root() { [ "$(id -u)" = 0 ] || { echo "oni-setup $CMD must run as root (sudo)" >&2; exit 1; }; }
+[ -d "$SRC/home" ] && [ -d "$SRC/system" ] || { echo "enishi-setup: no desktop files in $SRC" >&2; exit 1; }
+say() { printf '\033[38;2;229;56;59m⛩ %s\033[0m\n' "$*"; }
+need_root() { [ "$(id -u)" = 0 ] || { echo "enishi-setup $CMD must run as root (sudo)" >&2; exit 1; }; }
 
 system_setup() {
     need_root
@@ -33,17 +33,17 @@ system_setup() {
     visudo -cf /etc/sudoers.d/50-desktop-admin >/dev/null
 
     # keep a copy of the desktop for new users and for re-running this script
-    if [ "$SRC" != /usr/share/oni ]; then
-        rm -rf /usr/share/oni
-        mkdir -p /usr/share/oni
-        cp -r "$SRC/home" "$SRC/system" "$SRC/wallpapers" /usr/share/oni/
-        [ -f "$SRC/packages.txt" ] && cp "$SRC/packages.txt" /usr/share/oni/
-        install -Dm755 "$SRC/oni-setup" /usr/bin/oni-setup
+    if [ "$SRC" != /usr/share/enishi ]; then
+        rm -rf /usr/share/enishi
+        mkdir -p /usr/share/enishi
+        cp -r "$SRC/home" "$SRC/system" "$SRC/wallpapers" /usr/share/enishi/
+        [ -f "$SRC/packages.txt" ] && cp "$SRC/packages.txt" /usr/share/enishi/
+        install -Dm755 "$SRC/enishi-setup" /usr/bin/enishi-setup
     fi
 
-    printf 'Oni OS %s (based on CachyOS)\nhttps://github.com/TapasviMadhak/oni-os\n' "$(date +%Y.%m.%d)" > /etc/oni-release
+    printf 'Enishi OS %s (based on CachyOS)\nhttps://github.com/TapasviMadhak/enishi-os\n' "$(date +%Y.%m.%d)" > /etc/enishi-release
 
-    say "New users get the Oni desktop (/etc/skel)"
+    say "New users get the Enishi desktop (/etc/skel)"
     cp -r "$SRC/home/." /etc/skel/
 
     say "Services"
@@ -71,7 +71,7 @@ utf8_locale() {
     chmod 644 /etc/locale.conf
 }
 
-# The login screen, only where greetd already is the display manager (Oni installs; install.sh --greeter).
+# The login screen, only where greetd already is the display manager (Enishi installs; install.sh --greeter).
 # noctalia-greeter when it is installed, otherwise greetd's text login. Either way Hyprland starts
 # through uwsm, which the desktop's `uwsm app` launchers need.
 login_screen() {
@@ -79,7 +79,7 @@ login_screen() {
     local session='uwsm start -- hyprland-uwsm.desktop' user=greeter
     if [ -x /usr/bin/noctalia-greeter-session ] && [ -x /usr/share/noctalia-greeter/setup_greeter_system.sh ]; then
         say "Login screen: noctalia-greeter"
-        /usr/share/noctalia-greeter/setup_greeter_system.sh >/var/log/oni-greeter-setup.log 2>&1 || true
+        /usr/share/noctalia-greeter/setup_greeter_system.sh >/var/log/enishi-greeter-setup.log 2>&1 || true
         id greeter >/dev/null 2>&1 || useradd -r -s /usr/bin/nologin -d /var/lib/noctalia-greeter greeter
         usermod -d /var/lib/noctalia-greeter -s /usr/bin/nologin greeter 2>/dev/null || true
         printf '[terminal]\nvt = 1\n\n[default_session]\ncommand = "/usr/bin/noctalia-greeter-session -- --session hyprland-uwsm"\nuser = "%s"\n' "$user" \
@@ -100,9 +100,9 @@ user_setup() {
     [ -n "$home" ] && [ -d "$home" ] || { echo "no home folder for $user" >&2; exit 1; }
     if [ "$(id -u)" != 0 ] && [ "$user" != "$(id -un)" ]; then need_root; fi
     stamp=$(date +%Y%m%d-%H%M%S)
-    backup="$home/.oni-backup-$stamp"
-    say "Desktop for $user (old files → ~$user/.oni-backup-$stamp)"
-    # back up whatever Oni is about to replace
+    backup="$home/.enishi-backup-$stamp"
+    say "Desktop for $user (old files → ~$user/.enishi-backup-$stamp)"
+    # back up whatever Enishi is about to replace
     while IFS= read -r -d '' f; do
         rel=${f#"$SRC/home/"}
         if [ -e "$home/$rel" ] && ! cmp -s "$f" "$home/$rel"; then
@@ -113,7 +113,7 @@ user_setup() {
     cp -r "$SRC/home/." "$home/"
     [ "$(id -u)" = 0 ] && chown -R "$user:$group" "$home/.config" "$home/.local"
     [ -d "$backup" ] && [ "$(id -u)" = 0 ] && chown -R "$user:$group" "$backup"
-    rm -f "$home/.local/state/oni/firstrun-done"      # adapt to this PC at the next login
+    rm -f "$home/.local/state/enishi/firstrun-done"      # adapt to this PC at the next login
     if [ "$(getent passwd "$user" | cut -d: -f7)" != /usr/bin/fish ] && [ -x /usr/bin/fish ] && [ "$(id -u)" = 0 ]; then
         chsh -s /usr/bin/fish "$user" >/dev/null || true
     fi

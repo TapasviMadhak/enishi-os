@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# oni-firstrun — one-time setup for each new Oni OS user (started from Hyprland autostart).
+# enishi-firstrun — one-time setup for each new Enishi OS user (started from Hyprland autostart).
 # Adapts the desktop to THIS computer: screen scale, NVIDIA game offload, GameMode hook, default
-# wallpaper and colors, bar, sleep timers, battery watcher. Safe to re-run: oni-firstrun --force
+# wallpaper and colors, bar, sleep timers, battery watcher. Safe to re-run: enishi-firstrun --force
 set -u
-STATE="$HOME/.local/state/oni"
+STATE="$HOME/.local/state/enishi"
 DONE="$STATE/firstrun-done"
 [ "${1:-}" = --force ] && rm -f "$DONE"
 [ -f "$DONE" ] && exit 0
@@ -17,7 +17,7 @@ HYPR="$HOME/.config/hypr"
 xdg-user-dirs-update 2>/dev/null || true
 WALL="$HOME/Pictures/Wallpapers"
 mkdir -p "$WALL" "$HOME/Pictures/Screenshots" "$HOME/Videos/Recordings"
-for src in /usr/share/oni/wallpapers/* /usr/share/wallpapers/cachyos-wallpapers/*.{png,jpg}; do
+for src in /usr/share/enishi/wallpapers/* /usr/share/wallpapers/cachyos-wallpapers/*.{png,jpg}; do
     [ -f "$src" ] || continue
     base=$(basename "$src"); case "$src" in */cachyos-wallpapers/*) base="cachyos-$base" ;; esac
     [ -e "$WALL/$base" ] || ln -s "$src" "$WALL/$base"
@@ -53,10 +53,10 @@ else
     echo "${gpus//$'\n'/ }" > "$STATE/gpu"
 fi
 
-# ---------------------------------------------------------------- Feral GameMode → Oni Gaming mode
+# ---------------------------------------------------------------- Feral GameMode → Enishi Gaming mode
 cat > "$HOME/.config/gamemode.ini" <<EOF
 ; Feral GameMode: games started with \`gamemoderun\` (Steam: gamemoderun %command%)
-; switch Oni into Gaming mode automatically and back when they exit.
+; switch Enishi into Gaming mode automatically and back when they exit.
 [general]
 renice=0
 softrealtime=off
@@ -81,7 +81,7 @@ if ls /sys/class/power_supply/*/capacity >/dev/null 2>&1; then
 fi
 
 # ---------------------------------------------------------------- wallpaper, colors, bar
-first=$(ls "$WALL"/oni-* 2>/dev/null | head -1)
+first=$(ls "$WALL"/enishi-* 2>/dev/null | head -1)
 [ -n "$first" ] && "$BIN/wallpaper" "$first" || true
 "$BIN/desktopctl" build || true
 hyprctl reload >/dev/null || true
@@ -89,5 +89,5 @@ hyprctl reload >/dev/null || true
 
 touch "$DONE"
 set +x
-notify-send -i oni -t 12000 "Welcome to Oni OS 👹" \
+notify-send -i enishi -t 12000 "Welcome to Enishi OS ⛩" \
     "SUPER+Z apps · SUPER+F1 all shortcuts · SUPER+, Settings · SUPER+SHIFT+G Gaming mode" || true

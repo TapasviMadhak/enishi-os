@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Oni OS on top of an existing CachyOS install.
+# Enishi OS on top of an existing CachyOS install.
 #
-#   git clone https://github.com/TapasviMadhak/oni-os && cd oni-os && ./install.sh
+#   git clone https://github.com/TapasviMadhak/enishi-os && cd enishi-os && ./install.sh
 #
 #   --no-games      skip Steam, Lutris, Heroic, Proton, MangoHud, … (cachyos-gaming-*)
 #   --greeter       make greetd + noctalia-greeter the login screen (starts Hyprland)
 #   --yes           don't ask before continuing
 #
-# What it does: installs the packages in desktop/packages.txt with pacman, installs Oni's
+# What it does: installs the packages in desktop/packages.txt with pacman, installs Enishi's
 # system files (power/gaming helper, services), and copies the desktop into your home. Anything
-# it replaces in your home is backed up to ~/.oni-backup-<date>/ first.
+# it replaces in your home is backed up to ~/.enishi-backup-<date>/ first.
 set -euo pipefail
 cd "$(dirname "$(realpath "$0")")"
 
@@ -26,7 +26,7 @@ done
 
 orange() { printf '\033[38;2;229;56;59m%s\033[0m\n' "$*"; }
 orange "
-   /\\   /\\      Oni OS
+   /\\   /\\      Enishi OS
   /  \\_/  \\     CachyOS + Hyprland, built for gaming
   \\ ^   ^ /
    \\  ▾  /
@@ -38,10 +38,10 @@ orange "
 case "${ID:-}" in
     cachyos) ;;
     arch|endeavouros|garuda)
-        echo "This is ${PRETTY_NAME:-Arch}, not CachyOS. Oni needs the CachyOS repositories (proton-cachyos,"
+        echo "This is ${PRETTY_NAME:-Arch}, not CachyOS. Enishi needs the CachyOS repositories (proton-cachyos,"
         echo "awww, matugen, …). Add them first: https://wiki.cachyos.org/features/optimized_repos/" >&2
         exit 1 ;;
-    *) echo "Oni OS installs on CachyOS only (this is ${PRETTY_NAME:-unknown})." >&2; exit 1 ;;
+    *) echo "Enishi OS installs on CachyOS only (this is ${PRETTY_NAME:-unknown})." >&2; exit 1 ;;
 esac
 
 mapfile -t pkgs < <(grep -vE '^\s*(#|$)' desktop/packages.txt)
@@ -51,8 +51,8 @@ fi
 
 echo "This will:"
 echo "  • install ${#pkgs[@]} packages with pacman (and update the system)"
-echo "  • add Oni's performance/gaming helper and services (needs sudo)"
-echo "  • copy the Oni desktop into $HOME (old files backed up to ~/.oni-backup-…)"
+echo "  • add Enishi's performance/gaming helper and services (needs sudo)"
+echo "  • copy the Enishi desktop into $HOME (old files backed up to ~/.enishi-backup-…)"
 [ $greeter = 1 ] && echo "  • switch the login screen to greetd + noctalia-greeter"
 if [ $yes = 0 ]; then
     read -rp "Continue? [y/N] " ok
@@ -60,8 +60,8 @@ if [ $yes = 0 ]; then
 fi
 
 sudo pacman -Syu --needed --noconfirm "${pkgs[@]}"
-sudo ./desktop/oni-setup system --src ./desktop
-./desktop/oni-setup user --src ./desktop
+sudo ./desktop/enishi-setup system --src ./desktop
+./desktop/enishi-setup user --src ./desktop
 if [ -x /usr/bin/fish ] && [ "$(getent passwd "$USER" | cut -d: -f7)" != /usr/bin/fish ]; then
     sudo chsh -s /usr/bin/fish "$USER" || true
 fi
@@ -75,6 +75,6 @@ fi
 
 orange "
 Done! Log out, pick \"Hyprland (uwsm-managed)\" on the login screen, and log in.
-The first login sets Oni up for this computer (screen scale, GPU, Gaming mode).
+The first login sets Enishi up for this computer (screen scale, GPU, Gaming mode).
 
   SUPER+Z apps · SUPER+F1 every shortcut · SUPER+, Settings · SUPER+SHIFT+G Gaming mode"

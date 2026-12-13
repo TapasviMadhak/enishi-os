@@ -13,7 +13,7 @@
 .local/bin/gaming-mode
 .local/bin/idle-do
 .local/bin/power-watch
-.local/bin/oni-firstrun
+.local/bin/enishi-firstrun
 .local/share/desktop-studio/settings.py
 .local/share/wallpaper-engine/wallpaper_engine.py
 .local/share/desktop-studio/panel.py

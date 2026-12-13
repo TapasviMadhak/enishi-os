@@ -140,4 +140,4 @@ hl.layer_rule({ name = "desktop-pets", match = { namespace = "^desktop-pets$" },
 
 -- Installer (live ISO): float it at a comfortable size instead of tiling it into a narrow column
 hl.window_rule({ match = { class = "^(.*[Cc]alamares.*)$" }, float = true, center = true, size = { "monitor_w*0.72", "monitor_h*0.84" } })
-hl.window_rule({ match = { class = "^(oni-install)$" }, float = true, center = true, size = { "monitor_w*0.5", "monitor_h*0.5" } })
+hl.window_rule({ match = { class = "^(enishi-install)$" }, float = true, center = true, size = { "monitor_w*0.5", "monitor_h*0.5" } })

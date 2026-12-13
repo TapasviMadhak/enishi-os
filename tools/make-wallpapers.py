@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the Oni OS wallpapers (original art, CC BY 4.0) into desktop/wallpapers/.
+"""Draw the Enishi OS wallpapers (original art, CC BY 4.0) into desktop/wallpapers/.
 
     python3 tools/make-wallpapers.py [width height]
 
@@ -142,20 +142,20 @@ def draw(name, pal):
     # foreground grass silhouette
     fill_ridge(cr, ridge(rng, H * 0.985, H * 0.02), rgb(fg))
 
-    # 鬼 (oni) seal, bottom right
+    # 縁 (enishi) seal, bottom right
     cr.select_font_face("Noto Serif CJK JP", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
     cr.set_font_size(H * 0.045)
-    ext = cr.text_extents("鬼")
+    ext = cr.text_extents("縁")
     bx, by, pad = W - H * 0.09, H - H * 0.09, H * 0.012
     cr.rectangle(bx - pad, by - ext.height - pad * 1.4, ext.x_advance + pad * 2, ext.height + pad * 2.6)
     cr.set_source_rgba(*rgb(accent, 0.85))
     cr.fill()
     cr.move_to(bx, by)
     cr.set_source_rgba(*rgb(fg))
-    cr.show_text("鬼")
+    cr.show_text("縁")
 
     os.makedirs(OUT, exist_ok=True)
-    path = os.path.join(OUT, f"oni-{name}.png")
+    path = os.path.join(OUT, f"enishi-{name}.png")
     surf.write_to_png(path)
     print(path)
 

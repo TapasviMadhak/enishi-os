@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Install Enishi OS
+GenericName=Installer
+Comment=Install Enishi OS on this computer
+Exec=/usr/local/bin/enishi-welcome
+Icon=enishi
+Categories=System;
+Keywords=install;installer;calamares;

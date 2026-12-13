@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Install Oni OS
-GenericName=Installer
-Comment=Install Oni OS on this computer
-Exec=/usr/local/bin/oni-welcome
-Icon=oni
-Categories=System;
-Keywords=install;installer;calamares;

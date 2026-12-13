@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Enishi OS Welcome
+Exec=/usr/local/bin/enishi-welcome
+Icon=enishi
+X-GNOME-Autostart-Delay=4

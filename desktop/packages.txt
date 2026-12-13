@@ -1,4 +1,4 @@
-# Oni OS desktop: installed by install.sh and by the Oni installer (Calamares).
+# Enishi OS desktop: installed by install.sh and by the Enishi installer (Calamares).
 # One package per line; everything is in the official CachyOS / Arch repositories.
 
 ## Hyprland session
@@ -23,7 +23,7 @@ rofi
 rofi-emoji
 libnotify
 
-## Oni apps (GTK4 / Python)
+## Enishi apps (GTK4 / Python)
 python
 python-gobject
 python-cairo

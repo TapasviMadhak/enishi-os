@@ -1,10 +1,10 @@
-NAME="Oni OS"
-PRETTY_NAME="Oni OS Live (based on CachyOS)"
+NAME="Enishi OS"
+PRETTY_NAME="Enishi OS Live (based on CachyOS)"
 ID=arch
 BUILD_ID=rolling
 ANSI_COLOR="38;2;255;138;61"
-HOME_URL="https://github.com/TapasviMadhak/oni-os"
-DOCUMENTATION_URL="https://github.com/TapasviMadhak/oni-os#readme"
-SUPPORT_URL="https://github.com/TapasviMadhak/oni-os/issues"
-BUG_REPORT_URL="https://github.com/TapasviMadhak/oni-os/issues"
-LOGO=oni
+HOME_URL="https://github.com/TapasviMadhak/enishi-os"
+DOCUMENTATION_URL="https://github.com/TapasviMadhak/enishi-os#readme"
+SUPPORT_URL="https://github.com/TapasviMadhak/enishi-os/issues"
+BUG_REPORT_URL="https://github.com/TapasviMadhak/enishi-os/issues"
+LOGO=enishi

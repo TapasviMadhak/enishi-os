@@ -14,7 +14,7 @@ import sys
 import tempfile
 import time
 
-SOCK = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "oni-vm", "qmp.sock")
+SOCK = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "enishi-vm", "qmp.sock")
 
 
 def qmp(*cmds):
@@ -83,7 +83,7 @@ def shot(path):
 def run(command, timeout=120):
     """Run a shell command as root inside the VM (needs qemu-guest-agent) and return its output."""
     import base64, json, socket
-    path = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "oni-vm", "qga.sock")
+    path = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "enishi-vm", "qga.sock")
 
     def call(req):
         with socket.socket(socket.AF_UNIX) as s:

@@ -10,7 +10,7 @@
 set -euo pipefail
 K=$(cd "$(dirname "$(realpath "$0")")/.." && pwd)
 ISO=${ISO:-$(ls -t "$K"/out/*.iso | head -1)}
-RUN=${XDG_RUNTIME_DIR:-/tmp}/oni-vm
+RUN=${XDG_RUNTIME_DIR:-/tmp}/enishi-vm
 mkdir -p "$RUN"
 cp -n /usr/share/edk2/x64/OVMF_VARS.4m.fd "$RUN/vars.fd" 2>/dev/null || true
 
@@ -21,11 +21,11 @@ for a in "$@"; do
     case "$a" in
         --headless) display=(-display egl-headless,gl=on -vnc 127.0.0.1:7) ;;
         --disk) # on the real drive: $RUN is a small RAM folder and an install fills it
-                D=${XDG_CACHE_HOME:-$HOME/.cache}/oni-vm; mkdir -p "$D"
+                D=${XDG_CACHE_HOME:-$HOME/.cache}/enishi-vm; mkdir -p "$D"
                 [ -f "$D/disk.qcow2" ] || qemu-img create -q -f qcow2 "$D/disk.qcow2" 40G
                 disk=(-drive "file=$D/disk.qcow2,if=virtio,format=qcow2") ;;
         --installed) # boot what the installer put on that disk, without the ISO
-                disk=(-drive "file=${XDG_CACHE_HOME:-$HOME/.cache}/oni-vm/disk.qcow2,if=virtio,format=qcow2")
+                disk=(-drive "file=${XDG_CACHE_HOME:-$HOME/.cache}/enishi-vm/disk.qcow2,if=virtio,format=qcow2")
                 media=() ;;
     esac
 done

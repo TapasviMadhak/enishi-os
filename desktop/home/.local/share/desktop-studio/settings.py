@@ -1076,14 +1076,14 @@ class Settings(Adw.ApplicationWindow):
     def page_about(self, page):
         kit = Adw.PreferencesGroup()
         head = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin_bottom=8)
-        logo = Gtk.Image.new_from_icon_name("oni")
+        logo = Gtk.Image.new_from_icon_name("enishi")
         logo.set_pixel_size(96)
         head.append(logo)
-        name = Gtk.Label(label="Oni OS")
+        name = Gtk.Label(label="Enishi OS")
         name.add_css_class("title-1")
         head.append(name)
-        rel = read("/etc/oni-release").splitlines()
-        sub = Gtk.Label(label=(rel[0] if rel else "Oni OS") + "\nCachyOS + Hyprland, built for gaming",
+        rel = read("/etc/enishi-release").splitlines()
+        sub = Gtk.Label(label=(rel[0] if rel else "Enishi OS") + "\nCachyOS + Hyprland, built for gaming",
                         justify=Gtk.Justification.CENTER)
         sub.add_css_class("dim-label")
         head.append(sub)
@@ -1103,7 +1103,7 @@ class Settings(Adw.ApplicationWindow):
                      ("Graphics", " + ".join(g.replace("Corporation ", "") for g in gpus)),
                      ("Memory", f"{mem:.0f} GB"), ("Storage", f"{du.used / 2**30:.0f} GB used of {du.total / 2**30:.0f} GB"),
                      ("System", f"{osr.get('PRETTY_NAME', 'Linux').strip(chr(34))} · Linux {platform.release()}"),
-                     ("Desktop", f"Oni · Hyprland {hv}"),
+                     ("Desktop", f"Enishi · Hyprland {hv}"),
                      ("Performance control", BACKEND_TEXT.get(st.get("backend", ""), "power-profiles-daemon")),
                      ("Uptime", f"{int(up // 3600)} h {int(up % 3600 // 60)} min")):
             r = Adw.ActionRow(title=t, subtitle=v)

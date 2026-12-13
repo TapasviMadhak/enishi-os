@@ -1,5 +1,5 @@
 #!/bin/bash
-# Oni OS installer launcher: CachyOS's calamares-online.sh plus the Oni patch step.
+# Enishi OS installer launcher: CachyOS's calamares-online.sh plus the Enishi patch step.
 
 main() {
     # Remove current keyring first, to complete initiate it
@@ -19,7 +19,7 @@ main() {
     timedatectl set-ntp true
 
     local progname="$(basename "$0")"
-    local log="/home/liveuser/oni-install.log"
+    local log="/home/liveuser/enishi-install.log"
     local mode="online"  # TODO: keep this line for now
 
     local SYSTEM=""
@@ -49,10 +49,10 @@ EOF
 
     sudo cp "/usr/share/calamares/settings_${mode}.conf" /etc/calamares/settings.conf
 
-    # Oni OS: install the Oni desktop (and skip the desktop picker), Oni branding
-    sudo python3 /usr/share/oni/calamares/patch.py || { echo "Oni installer patch failed, see above"; read -r; exit 1; }
+    # Enishi OS: install the Enishi desktop (and skip the desktop picker), Enishi branding
+    sudo python3 /usr/share/enishi/calamares/patch.py || { echo "Enishi installer patch failed, see above"; read -r; exit 1; }
 
-    # Oni OS: Calamares needs the kpmcore library it was built against. When Arch updates kpmcore before
+    # Enishi OS: Calamares needs the kpmcore library it was built against. When Arch updates kpmcore before
     # CachyOS rebuilds Calamares (or the other way round) a library goes missing: update kpmcore to match.
     local libs
     libs="/usr/bin/calamares $(find /usr/lib/calamares /usr/lib -maxdepth 3 -name 'libcalamares*.so*' 2>/dev/null)"
@@ -64,7 +64,7 @@ EOF
     # shellcheck disable=SC2086
     if ldd $libs 2>/dev/null | grep -q "not found"; then
         ldd $libs 2>/dev/null | grep "not found" | sort -u
-        echo; echo "The installer is missing the libraries above. Please report this at https://github.com/TapasviMadhak/oni-os/issues"
+        echo; echo "The installer is missing the libraries above. Please report this at https://github.com/TapasviMadhak/enishi-os/issues"
         read -r; exit 1
     fi
 

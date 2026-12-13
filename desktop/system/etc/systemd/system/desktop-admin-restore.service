@@ -1,5 +1,5 @@
 [Unit]
-Description=Oni OS: re-apply performance mode, fan boost and battery charge limit
+Description=Enishi OS: re-apply performance mode, fan boost and battery charge limit
 After=multi-user.target power-profiles-daemon.service
 
 [Service]

@@ -1,5 +1,5 @@
 -- Monitor config. Scale is managed by ~/.local/bin/display-scale (SUPER+CTRL+= / SUPER+CTRL+-)
--- Oni sets SCALE on first login from the screen size; change it any time in Settings → Display.
+-- Enishi sets SCALE on first login from the screen size; change it any time in Settings → Display.
 SCALE = 1.0
 
 -- Every screen: its best resolution and refresh rate, placed automatically

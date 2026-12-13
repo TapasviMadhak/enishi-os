@@ -12,7 +12,7 @@ CALCULATOR   = "gnome-calculator"
 SCRIPTS = os.getenv("HOME") .. "/.local/bin/"
 
 -- Monitors (laptop panel)
-MONITOR1 = ""   -- "" = every screen (Oni picks the best mode)
+MONITOR1 = ""   -- "" = every screen (Enishi picks the best mode)
 MONITOR2 = ""
 MONITOR3 = ""
 PRIMARY_MONITOR = MONITOR1

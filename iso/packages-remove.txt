@@ -1,5 +1,5 @@
-# Removed from CachyOS's live package list: the KDE Plasma live session (Oni boots into Hyprland)
-# and a few large tools that the Oni live system doesn't need.
+# Removed from CachyOS's live package list: the KDE Plasma live session (Enishi boots into Hyprland)
+# and a few large tools that the Enishi live system doesn't need.
 bluedevil
 breeze-gtk
 cachyos-kde-settings
