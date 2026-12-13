@@ -15,9 +15,13 @@
 <p align="center"><img src="assets/screenshots/desktop.jpg" width="820" alt="The Enishi OS desktop: fastfetch and the Appearance studio"></p>
 
 Enishi OS is **CachyOS** with a ready-made desktop on top. CachyOS is an
-Arch-based system with kernels and packages tuned for speed, and it ships Steam, Proton, Lutris and
-Heroic out of the box, so **gaming just works**. Enishi adds a polished Hyprland desktop with
+Arch-based system with kernels and packages tuned for speed, and its gaming stack (Steam, Proton,
+Lutris, Heroic) is one click away, so **gaming just works**. Enishi adds a polished Hyprland desktop with
 its own apps, so you don't have to spend a weekend writing config files.
+
+Enishi installs light: Gaming, Firefox, a backup kernel and printing are **optional modules**. Tick them
+on the installer's Packages page, or add them later with one click in the **Welcome** app (`SUPER+Z` → Welcome).
+Gaming mode itself is always there.
 
 **The name.** 縁 (*enishi*) is the Japanese word for the bond of fate that ties people's lives
 together: the people you were meant to meet. It is often pictured as the *red thread of fate*
@@ -63,7 +67,7 @@ You need a 64-bit PC with UEFI, 4 GB of RAM (8+ for games), 30 GB of disk and an
 2. In Windows, download and open [hop.exe](https://github.com/Arjun-Ingole/hop/releases/latest/download/hop.exe) (SmartScreen: *More info → Run anyway*).
 3. Choose **Use an ISO you already have**, pick the Enishi ISO, drag the slider to give Enishi at least 30 GB, click **Install** and restart.
 4. Turn **Secure Boot off** in your firmware settings if hop asks (CachyOS doesn't support it yet).
-5. Enishi starts live. Click **Install Enishi OS**. On **Bootloader** pick **GRUB**; on **Partitions** pick **Manual partitioning**, use the free space hop made for `/` (ext4) and Windows' EFI partition for `/boot/efi` (don't format it). Fill in your name and password, then **Install**.
+5. Enishi starts live. Click **Install Enishi OS**. On **Bootloader** pick **GRUB**; on **Partitions** pick **Manual partitioning**, use the free space hop made for `/` (ext4) and Windows' EFI partition for `/boot/efi` (don't format it). Fill in your name and password, then **Install**. (Want Steam & co. right away? Tick **Gaming** on the **Packages** page.)
 
 Back in Windows you can **Undo** with hop to give the space back.
 
@@ -76,7 +80,7 @@ Write the ISO to a USB stick with [Ventoy](https://www.ventoy.net), [Rufus](http
 ```bash
 git clone https://github.com/TapasviMadhak/enishi-os
 cd enishi-os
-./install.sh            # --no-games to skip Steam & co., --greeter for the Enishi login screen
+./install.sh            # --games to add Steam & co. now, --greeter for the Enishi login screen
 ```
 
 Then log out and pick **Hyprland (uwsm-managed)** on the login screen. Your old configs are backed up to `~/.enishi-backup-<date>/`.
@@ -92,10 +96,10 @@ Then log out and pick **Hyprland (uwsm-managed)** on the login screen. Your old 
 | `SUPER+SHIFT+T` | Appearance (themes, bar, fonts, pets) |
 | `SUPER+SHIFT+W` | wallpapers |
 | `SUPER+SHIFT+G` | Gaming mode |
-| `SUPER+G` / `SUPER+I` | Steam / Heroic |
+| `SUPER+G` / `SUPER+I` | Steam / Heroic (with the Gaming module) |
 | `SUPER+F1` | every shortcut (and change them) |
 
-For games: Steam → game → Properties → Launch options → `gamemoderun mangohud %command%` (Gaming mode + FPS overlay, `Right Shift+F12` toggles it).
+For games: add the **Gaming** module in Welcome, then Steam → game → Properties → Launch options → `gamemoderun mangohud %command%` (Gaming mode + FPS overlay, `Right Shift+F12` toggles it).
 
 ## Build it yourself
 

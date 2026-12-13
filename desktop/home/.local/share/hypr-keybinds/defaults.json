@@ -54,7 +54,7 @@
    "desc": "Steam",
    "keys": "SUPER + G",
    "type": "exec",
-   "command": "uwsm app -- steam",
+   "command": "sh -c 'command -v steam >/dev/null && exec uwsm app -- steam || exec $HOME/.local/bin/welcome'",
    "flags": []
   },
   {
@@ -62,7 +62,7 @@
    "desc": "Heroic Games Launcher (Epic, GOG, Amazon)",
    "keys": "SUPER + I",
    "type": "exec",
-   "command": "uwsm app -- heroic",
+   "command": "sh -c 'command -v heroic >/dev/null && exec uwsm app -- heroic || exec $HOME/.local/bin/welcome'",
    "flags": []
   },
   {

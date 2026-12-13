@@ -37,7 +37,7 @@ slide() {   # slide <wallpaper> <out> <title> <text>
 }
 slide "$K/desktop/wallpapers/enishi-sakura.png" "$B/slide0.png" "Downloading the newest Enishi" "Every package comes fresh from the internet, so this takes a while on a slow\nconnection. Keep the computer plugged in and online, and let it run."
 slide "$K/desktop/wallpapers/enishi-dusk.png"   "$B/slide1.png" "Gaming mode, one key away" "Super + Shift + G, or automatic with gamemoderun %%command%% in Steam"
-slide "$K/desktop/wallpapers/enishi-forest.png" "$B/slide2.png" "Steam, Heroic and Lutris are ready" "Proton, MangoHud and GameMode come installed. Sign in and play."
+slide "$K/desktop/wallpapers/enishi-forest.png" "$B/slide2.png" "Gaming, whenever you want it" "Steam, Lutris, Heroic and Proton are one click away in the Welcome app\n(or tick Gaming on the Packages page). Gaming mode is already built in."
 slide "$K/desktop/wallpapers/enishi-night.png"  "$B/slide3.png" "Make it yours" "Appearance: 25 themes, bar styles, fonts, wallpapers and desktop pets"
 slide "$K/desktop/wallpapers/enishi-ember.png"  "$B/slide4.png" "Super + F1 shows every shortcut" "Super + Z for your apps, Super + , for Settings"
 

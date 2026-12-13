@@ -1,0 +1,45 @@
+[
+  {
+    "id": "gaming",
+    "name": "Gaming",
+    "icon": "input-gaming-symbolic",
+    "summary": "Steam, Lutris, Heroic, Proton, Wine and MangoHud from CachyOS",
+    "size": "about 1 GB",
+    "installer": true,
+    "packages": ["cachyos-gaming-meta", "cachyos-gaming-applications", "lib32-gamemode"],
+    "check": "steam"
+  },
+  {
+    "id": "firefox",
+    "name": "Firefox",
+    "icon": "web-browser-symbolic",
+    "summary": "A second web browser (Brave is already installed)",
+    "size": "about 90 MB",
+    "installer": false,
+    "packages": ["firefox"],
+    "check": "firefox"
+  },
+  {
+    "id": "lts",
+    "name": "Backup kernel (LTS)",
+    "icon": "drive-harddisk-system-symbolic",
+    "summary": "A second Linux kernel to pick in the boot menu if an update ever breaks the main one",
+    "size": "about 220 MB",
+    "installer": true,
+    "packages": ["linux-cachyos-lts", "linux-cachyos-lts-headers"],
+    "check": "linux-cachyos-lts"
+  },
+  {
+    "id": "printing",
+    "name": "Printing and scanning",
+    "icon": "printer-symbolic",
+    "summary": "Printer drivers (CUPS, Gutenprint, HP) and the printer settings app",
+    "size": "about 115 MB",
+    "installer": false,
+    "packages": ["cups", "cups-filters", "cups-pdf", "ghostscript", "gsfonts", "gutenprint", "foomatic-db",
+                 "foomatic-db-engine", "foomatic-db-ppds", "foomatic-db-nonfree", "foomatic-db-nonfree-ppds",
+                 "hplip", "system-config-printer"],
+    "services": ["cups.socket"],
+    "check": "cups"
+  }
+]

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Welcome
+Comment=First steps, and add Gaming (Steam, Lutris, Heroic) or other modules
+Exec=~/.local/bin/welcome
+Icon=enishi
+Terminal=false
+Type=Application
+Categories=System;Settings;
+Keywords=steam;games;gaming;modules;install;firefox;printer;kernel;
+StartupWMClass=dev.local.Welcome

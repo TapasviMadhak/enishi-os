@@ -3,7 +3,8 @@
 #
 #   git clone https://github.com/TapasviMadhak/enishi-os && cd enishi-os && ./install.sh
 #
-#   --no-games      skip Steam, Lutris, Heroic, Proton, MangoHud, … (cachyos-gaming-*)
+#   --games         also install the Gaming module: Steam, Lutris, Heroic, Proton, MangoHud (about 1 GB)
+#                   (or add it later from the Welcome app; Gaming mode itself is always included)
 #   --greeter       make greetd + noctalia-greeter the login screen (starts Hyprland)
 #   --yes           don't ask before continuing
 #
@@ -13,10 +14,11 @@
 set -euo pipefail
 cd "$(dirname "$(realpath "$0")")"
 
-games=1 greeter=0 yes=0
+games=0 greeter=0 yes=0
 for a in "$@"; do
     case "$a" in
-        --no-games) games=0 ;;
+        --games) games=1 ;;
+        --no-games) games=0 ;;   # the default now; kept for old instructions
         --greeter) greeter=1 ;;
         --yes|-y) yes=1 ;;
         -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
@@ -26,11 +28,8 @@ done
 
 orange() { printf '\033[38;2;229;56;59m%s\033[0m\n' "$*"; }
 orange "
-   /\\   /\\      Enishi OS
-  /  \\_/  \\     CachyOS + Hyprland, built for gaming
-  \\ ^   ^ /
-   \\  ▾  /
-    \\___/
+  ⛩  Enishi OS
+     CachyOS + Hyprland, made to look good out of the box
 "
 
 [ "$(id -u)" != 0 ] || { echo "Run this as your normal user (it asks for sudo when needed)." >&2; exit 1; }
@@ -45,8 +44,8 @@ case "${ID:-}" in
 esac
 
 mapfile -t pkgs < <(grep -vE '^\s*(#|$)' desktop/packages.txt)
-if [ $games = 0 ]; then
-    mapfile -t pkgs < <(printf '%s\n' "${pkgs[@]}" | grep -vE '^(cachyos-gaming-meta|cachyos-gaming-applications|lib32-gamemode)$')
+if [ $games = 1 ]; then
+    mapfile -t -O "${#pkgs[@]}" pkgs < <(python3 -c 'import json; [print(p) for m in json.load(open("desktop/system/usr/lib/enishi/modules.json")) if m["id"] == "gaming" for p in m["packages"]]')
 fi
 
 echo "This will:"
@@ -77,4 +76,5 @@ orange "
 Done! Log out, pick \"Hyprland (uwsm-managed)\" on the login screen, and log in.
 The first login sets Enishi up for this computer (screen scale, GPU, Gaming mode).
 
-  SUPER+Z apps · SUPER+F1 every shortcut · SUPER+, Settings · SUPER+SHIFT+G Gaming mode"
+  SUPER+Z apps · SUPER+F1 every shortcut · SUPER+, Settings · SUPER+SHIFT+G Gaming mode
+  Steam & co. (and other extras) are one click away in the Welcome app."

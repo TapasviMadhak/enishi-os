@@ -1,8 +1,5 @@
 # In desktop/packages.txt but left out of the live ISO to keep it small. The installer still
 # installs them (it downloads the newest packages from the CachyOS repositories).
-cachyos-gaming-meta
-cachyos-gaming-applications
-lib32-gamemode
 brave-bin
 noctalia-greeter
 cachyos-wallpapers

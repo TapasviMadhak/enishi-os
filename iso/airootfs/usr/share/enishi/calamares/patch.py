@@ -6,10 +6,13 @@ because that update rewrites /etc/calamares. Safe to run more than once.
 
   * the Enishi desktop (desktop/packages.txt) is a hidden, always-selected netinstall group,
     and the "Desktop" picker page is skipped
+  * optional modules (/usr/lib/enishi/modules.json: Gaming, the backup LTS kernel) are listed first on
+    the Packages page, switched off, and so are Firefox and the rest: a lighter, faster install
   * the package list comes from this ISO, not CachyOS's online list (which has no Enishi group)
   * after the bootloader step: copy /usr/share/enishi into the new system, run `enishi-setup all`
   * Enishi branding (name, logo, colors, slideshow) and an enishi-<cpu> computer name
 """
+import json
 import os
 import re
 import shutil
@@ -17,6 +20,7 @@ import shutil
 ETC = "/etc/calamares"
 KIT = "/usr/share/enishi"
 MARK = "# enishi-os"
+MODULES = "/usr/lib/enishi/modules.json"
 
 
 def edit(path, fn):
@@ -55,19 +59,36 @@ def netinstall_conf(s):
 
 
 def netinstall_yaml(s):
-    if MARK in s:
+    if s.startswith(MARK):
         return s
+    s = s.split(MARK)[0]                     # an older Enishi patch appended its group at the end
+    import yaml
+    groups = yaml.safe_load(s)
+    mods = json.load(open(MODULES)) if os.path.exists(MODULES) else []
+    optional = {p for m in mods for p in m["packages"]}
+    for g in groups:
+        name = g.get("name", "")
+        if name == "CachyOS kernels (hidden)":          # the LTS kernel becomes the "Backup kernel" choice
+            g["packages"] = [p for p in g["packages"] if p not in optional]
+        elif name.startswith("Firefox"):                # Brave is the browser; Firefox is one tick away
+            g["selected"] = False
+            g["description"] = "A second web browser: Brave is already included"
+    front = [{
+        "name": f"{m['name']}: {m['summary']}" if m["id"] == "gaming" else m["name"],
+        "description": f"{m['summary']}. {m['size'].capitalize()} to download: leave it off to install "
+                       f"faster, and add it any time later from the Welcome app.",
+        "hidden": False, "selected": False, "critical": False,
+        "packages": m["packages"],
+    } for m in mods if m.get("installer")]
     pkgs = [ln.strip() for ln in open(os.path.join(KIT, "packages.txt"))
             if ln.strip() and not ln.lstrip().startswith("#")]
-    group = f"""{MARK}
-- name: "Enishi OS desktop (hidden)"
-  description: "Hyprland desktop, Enishi apps, Gaming mode and the CachyOS gaming stack"
-  hidden: true
-  selected: true
-  critical: true
-  packages:
-""" + "".join(f"    - {p}\n" for p in pkgs)
-    return s.rstrip("\n") + "\n" + group
+    desktop = {
+        "name": "Enishi OS desktop (hidden)",
+        "description": "Hyprland desktop, Enishi apps and Gaming mode",
+        "hidden": True, "selected": True, "critical": True,
+        "packages": pkgs,
+    }
+    return MARK + "\n" + yaml.safe_dump(front + groups + [desktop], sort_keys=False, allow_unicode=True, width=200)
 
 
 SHELL_COPY = f"""# Enishi OS: copy the desktop files from the live system into the new one

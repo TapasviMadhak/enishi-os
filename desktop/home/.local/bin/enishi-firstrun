@@ -2,9 +2,28 @@
 # enishi-firstrun — one-time setup for each new Enishi OS user (started from Hyprland autostart).
 # Adapts the desktop to THIS computer: screen scale, NVIDIA game offload, GameMode hook, default
 # wallpaper and colors, bar, sleep timers, battery watcher. Safe to re-run: enishi-firstrun --force
+#   enishi-firstrun --gpu   only the game-launcher GPU part (the Welcome app runs it after adding Gaming)
 set -u
 STATE="$HOME/.local/state/enishi"
 DONE="$STATE/firstrun-done"
+
+# Vulkan/Proton games on the NVIDIA GPU of hybrid laptops; launcher windows stay on the power-saving iGPU
+gpu_offload() {
+    local gpus sys id APPS="$HOME/.local/share/applications"
+    gpus=$(for d in /sys/bus/pci/devices/*; do [[ "$(cat "$d/class")" == 0x03* ]] && cat "$d/vendor"; done 2>/dev/null | sort -u)
+    mkdir -p "$APPS" "$STATE"
+    if grep -q 0x10de <<<"$gpus" && [ "$(wc -l <<<"$gpus")" -ge 2 ]; then
+        for id in steam com.heroicgameslauncher.hgl io.github.Faugus.faugus-launcher net.lutris.Lutris; do
+            sys=/usr/share/applications/$id.desktop
+            [ -f "$sys" ] || continue
+            sed -E 's#^Exec=(env )?#Exec=env __NV_PRIME_RENDER_OFFLOAD=1 __VK_LAYER_NV_optimus=NVIDIA_only __GLX_VENDOR_LIBRARY_NAME=nvidia #' "$sys" > "$APPS/$id.desktop"
+        done
+        echo hybrid-nvidia > "$STATE/gpu"
+    else
+        echo "${gpus//$'\n'/ }" > "$STATE/gpu"
+    fi
+}
+if [ "${1:-}" = --gpu ]; then gpu_offload; exit 0; fi
 [ "${1:-}" = --force ] && rm -f "$DONE"
 [ -f "$DONE" ] && exit 0
 mkdir -p "$STATE"
@@ -39,19 +58,7 @@ if [ -n "$mon" ]; then
 fi
 
 # ---------------------------------------------------------------- GPUs: NVIDIA offload only on hybrid laptops
-gpus=$(for d in /sys/bus/pci/devices/*; do [[ "$(cat "$d/class")" == 0x03* ]] && cat "$d/vendor"; done 2>/dev/null | sort -u)
-APPS="$HOME/.local/share/applications"; mkdir -p "$APPS"
-if grep -q 0x10de <<<"$gpus" && [ "$(wc -l <<<"$gpus")" -ge 2 ]; then
-    # Vulkan/Proton games on the NVIDIA GPU, launcher windows stay on the power-saving iGPU
-    for id in steam com.heroicgameslauncher.hgl io.github.Faugus.faugus-launcher net.lutris.Lutris; do
-        sys=/usr/share/applications/$id.desktop
-        [ -f "$sys" ] || continue
-        sed -E 's#^Exec=(env )?#Exec=env __NV_PRIME_RENDER_OFFLOAD=1 __VK_LAYER_NV_optimus=NVIDIA_only __GLX_VENDOR_LIBRARY_NAME=nvidia #' "$sys" > "$APPS/$id.desktop"
-    done
-    echo hybrid-nvidia > "$STATE/gpu"
-else
-    echo "${gpus//$'\n'/ }" > "$STATE/gpu"
-fi
+gpu_offload
 
 # ---------------------------------------------------------------- Feral GameMode → Enishi Gaming mode
 cat > "$HOME/.config/gamemode.ini" <<EOF
@@ -89,5 +96,10 @@ hyprctl reload >/dev/null || true
 
 touch "$DONE"
 set +x
-notify-send -i enishi -t 12000 "Welcome to Enishi OS ⛩" \
-    "SUPER+Z apps · SUPER+F1 all shortcuts · SUPER+, Settings · SUPER+SHIFT+G Gaming mode" || true
+# the Welcome window (modules such as Gaming, first steps); not in the live session, which has its own
+if [ ! -d /run/archiso ]; then
+    setsid -f "$BIN/welcome" >/dev/null 2>&1 || true
+else
+    notify-send -i enishi -t 12000 "Welcome to Enishi OS ⛩" \
+        "SUPER+Z apps · SUPER+F1 all shortcuts · SUPER+, Settings · SUPER+SHIFT+G Gaming mode" || true
+fi

@@ -106,8 +106,6 @@ noto-fonts-emoji
 ## Sound equalizer (Settings → Sound)
 lsp-plugins-ladspa
 
-## Gaming (CachyOS)
-cachyos-gaming-meta
-cachyos-gaming-applications
+## Gaming mode (SUPER+SHIFT+G). Steam, Lutris, Heroic and Proton are the optional "gaming" module:
+## /usr/lib/enishi/modules.json (Packages page in the installer, the Welcome app, install.sh --games)
 gamemode
-lib32-gamemode
