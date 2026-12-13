@@ -24,6 +24,18 @@ magick -background none -density 400 "$SVG" -resize 128x128 "$B/icon.png"
 banner "$K/desktop/wallpapers/oni-dusk.png" 900x516 "$B/welcome.png" 150 44
 banner "$K/desktop/wallpapers/oni-ember.png" 1920x1080 "$A/grub-splash.png" 260 84
 banner "$K/desktop/wallpapers/oni-ember.png" 640x480 "$A/syslinux-splash.png" 110 30
+# installer slideshow (plain PNGs: CachyOS's JPEG XL slides need a Qt plugin the live image doesn't have)
+slide() {   # slide <wallpaper> <out> <title> <text>
+    magick "$1" -resize "1200x600^" -gravity center -extent 1200x600 \
+        -fill '#0F0A0BB0' -draw "rectangle 0,330 1200,600" \
+        -font "$BOLD" -fill white -pointsize 54 -gravity northwest -annotate +70+380 "$3" \
+        -font "$FONT" -fill '#FFE2C4' -pointsize 28 -annotate +72+460 "$4" "$2"
+}
+slide "$K/desktop/wallpapers/oni-dusk.png"   "$B/slide1.png" "Gaming mode, one key away" "Super + Shift + G, or automatic with gamemoderun %%command%% in Steam"
+slide "$K/desktop/wallpapers/oni-forest.png" "$B/slide2.png" "Steam, Heroic and Lutris are ready" "Proton, MangoHud and GameMode come installed. Sign in and play."
+slide "$K/desktop/wallpapers/oni-night.png"  "$B/slide3.png" "Make it yours" "Appearance: 25 themes, bar styles, fonts, wallpapers and desktop pets"
+slide "$K/desktop/wallpapers/oni-ember.png"  "$B/slide4.png" "Super + F1 shows every shortcut" "Super + Z for your apps, Super + , for Settings"
+
 # website
 D=$K/docs/assets
 mkdir -p "$D/wallpapers"

@@ -6,3 +6,4 @@ lib32-gamemode
 brave-bin
 noctalia-greeter
 cachyos-wallpapers
+noto-fonts-cjk

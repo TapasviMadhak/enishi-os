@@ -2,3 +2,4 @@
 greetd
 nm-connection-editor
 gparted
+adobe-source-han-sans-jp-fonts

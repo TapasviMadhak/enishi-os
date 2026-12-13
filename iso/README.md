@@ -46,6 +46,7 @@ image (not the installed system) leaves out:
 - the NVIDIA driver: the live session runs on nouveau, and the installer adds the right driver with `chwd`
 - docs, man pages, translations other than English, and the Bibata cursor variants the desktop doesn't use
   (`NoExtract` in the build's pacman.conf), plus `gcc` and the CachyOS wallpaper pack
+- `noto-fonts-cjk` (300 MB): the live session uses the 30 MB Japanese Source Han Sans instead
 
 To shrink it further, add packages to `packages-remove.txt` or `packages-live-skip.txt`.
 

@@ -35,3 +35,5 @@ linux-cachyos-lts-zfs
 linux-cachyos-nvidia-open
 nvidia-utils
 gcc
+# the full CJK font set (300 MB) only in the installed system; the live session gets the Japanese subset
+noto-fonts-cjk

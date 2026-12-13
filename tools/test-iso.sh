@@ -29,7 +29,7 @@ exec qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp 4 -m 6G \
     -drive if=pflash,format=raw,readonly=on,file=/usr/share/edk2/x64/OVMF_CODE.4m.fd \
     -drive if=pflash,format=raw,file="$RUN/vars.fd" \
     -cdrom "$ISO" -boot d "${disk[@]}" \
-    -device virtio-vga-gl -device virtio-tablet -device virtio-keyboard \
+    -device virtio-vga-gl,xres=1280,yres=800 -device virtio-tablet -device virtio-keyboard \
     -nic user,model=virtio-net-pci \
     -audiodev none,id=snd -device intel-hda -device hda-duplex,audiodev=snd \
     -device virtio-serial -chardev "socket,path=$RUN/qga.sock,server=on,wait=off,id=qga0" \
