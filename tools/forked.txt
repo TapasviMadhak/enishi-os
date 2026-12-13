@@ -16,3 +16,4 @@
 .local/bin/kitsune-firstrun
 .local/share/desktop-studio/settings.py
 .local/share/wallpaper-engine/wallpaper_engine.py
+.local/share/desktop-studio/panel.py

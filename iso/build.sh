@@ -34,13 +34,17 @@ command -v mkarchiso >/dev/null || { echo "mkarchiso missing: sudo pacman -S --n
 
 step "CachyOS archiso profile @ $VENDOR_COMMIT"
 if [ ! -d "$VENDOR/.git" ]; then as_user git clone "$VENDOR_REPO" "$VENDOR"; fi
-as_user git -C "$VENDOR" fetch -q origin 2>/dev/null || true
+as_user git -C "$VENDOR" cat-file -e "$VENDOR_COMMIT^{commit}" 2>/dev/null || as_user git -C "$VENDOR" fetch -q origin
 as_user git -C "$VENDOR" checkout -q "$VENDOR_COMMIT"
 
 step "Preparing profile in $P"
 $SUDO rm -rf "$WORK"
 mkdir -p "$WORK" "$OUT"
 cp -r "$VENDOR/archiso" "$P"
+# download through this machine's ranked mirror lists, and let a stalled mirror time out
+# (CachyOS's profile pins mirror.cachyos.org and disables download timeouts, which can hang forever)
+sed -i -e 's|^Server = https://mirror.cachyos.org/repo/\$arch/\$repo|Include = /etc/pacman.d/cachyos-mirrorlist|' \
+       -e '/^DisableDownloadTimeout/d' "$P/pacman.conf"
 
 # ---------------------------------------------------------------- packages
 step "Package list"

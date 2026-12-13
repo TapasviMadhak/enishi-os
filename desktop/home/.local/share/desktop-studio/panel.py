@@ -811,10 +811,12 @@ class MediaPanel:
         root.append(head)
 
         if not self.player:
-            root.append(lbl("Nothing is playing.\nStart Spotify or a video in Brave.", "dim"))
-            b = btn("Open Spotify", lambda: (subprocess.Popen(["uwsm", "app", "--", "spotify-launcher"]), app_quit()), "pillbtn")
-            b.set_halign(Gtk.Align.START)
-            root.append(b)
+            root.append(lbl("Nothing is playing.\nPlay music or a video in any app.", "dim"))
+            import shutil
+            if shutil.which("spotify-launcher"):
+                b = btn("Open Spotify", lambda: (subprocess.Popen(["uwsm", "app", "--", "spotify-launcher"]), app_quit()), "pillbtn")
+                b.set_halign(Gtk.Align.START)
+                root.append(b)
             self.widget = root
             return
 
