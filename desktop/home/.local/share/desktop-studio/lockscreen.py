@@ -130,10 +130,11 @@ def build(c=None):
             out.append(label(greet_text, "$on_surface_variant", 15, mono, (82, 150), "left", "bottom"))
         out.append(field((340, 54), (80, 70), "left", "bottom"))
     elif L == "kanji":
-        out += [label(f"cmd[update:1000] {jt} kanji-v{h12}", "$on_surface", 64, f"{KANJI_FONT} Black",
-                      (-150, 40), "right", "center", text_align="center"),
-                label(f"cmd[update:60000] {jt} kanji-date-v", "$primary", 22, KANJI_FONT,
-                      (-70, 40), "right", "center", text_align="center"),
+        # up to 8 characters top to bottom (二十三時五十八分): 44 pt keeps that on a 768 px tall screen
+        out += [label(f"cmd[update:1000] {jt} kanji-v{h12}", "$on_surface", 44, f"{KANJI_FONT} Black",
+                      (-130, 30), "right", "center", text_align="center"),
+                label(f"cmd[update:60000] {jt} kanji-date-v", "$primary", 17, KANJI_FONT,
+                      (-70, 30), "right", "center", text_align="center"),
                 label(f'cmd[update:1000] date +"%H:%M · %A %d %B"', "$on_surface_variant", 14, mono,
                       (60, -50), "left", "top")]
         corner_used.add("top-left")
@@ -161,14 +162,14 @@ def build(c=None):
     # corners: battery bottom-right, weather top-right, now playing bottom-left (or centered for the poster)
     if c.get("battery", True):
         out.append(label('cmd[update:30000] b=$(cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -1); '
-                         '[ -n "$b" ] && echo "󰁹 $b%"', "$on_surface_variant", 13, mono, (-30, 30), "right", "bottom"))
+                         'if [ -n "$b" ]; then echo "󰁹 $b%"; else echo " "; fi', "$on_surface_variant", 13, mono, (-30, 30), "right", "bottom"))
     if c.get("weather"):
-        out.append(label(f"cmd[update:600000] {HOME}/.local/bin/weather | jq -r .text", "$on_surface_variant", 15,
+        out.append(label(f"cmd[update:600000] {HOME}/.local/bin/weather | jq -r '.text // \" \"'", "$on_surface_variant", 15,
                          mono, (-30, -30), "right", "top"))
     if c.get("media", True):
         pos, ha = ((-30, 70), "right") if L == "side" else ((30, 30), "left")
-        out.append(label("cmd[update:2000] playerctl metadata --format '󰝚  {{title}} · {{artist}}' 2>/dev/null "
-                         "| cut -c1-70", "$on_surface_variant", 13, mono, pos, ha, "bottom"))
+        # (the playerctl format needs {{ }}, which hyprlock's config reads as maths: so ask this script)
+        out.append(label(f"cmd[update:2000] python3 {STUDIO}/lockscreen.py media", "$on_surface_variant", 13, mono, pos, ha, "bottom"))
     text = "\n\n".join(out) + "\n"
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     tmp = OUT + ".tmp"
@@ -177,7 +178,25 @@ def build(c=None):
     return text
 
 
+def now_playing():
+    """One line for the lock screen: what is playing, or a space (hyprlock shows "Sample Text" for nothing)."""
+    import subprocess
+    try:
+        out = subprocess.run(["playerctl", "metadata", "--format", "{{status}}\t{{title}}\t{{artist}}"],
+                             capture_output=True, text=True, timeout=2).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        out = ""
+    parts = out.split("\t")
+    if len(parts) < 3 or parts[0] not in ("Playing", "Paused") or not parts[1]:
+        return " "
+    line = parts[1] + (f" · {parts[2]}" if parts[2] else "")
+    return "\U000F075A  " + (line if len(line) <= 70 else line[:69] + "…")
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["media"]:
+        print(now_playing())
+        sys.exit(0)
     conf = load()
     if len(sys.argv) > 1:
         if sys.argv[1] not in LAYOUTS:

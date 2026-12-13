@@ -4,6 +4,7 @@
 Each widget is its own small layer-shell window on the desktop (behind app windows), in one process.
 Settings: ~/.config/desktop-studio/widgets.json, edited in Appearance → Widgets. The process watches
 that file, the color theme (matugen) and the chosen fonts, and redraws when any of them change.
+They show only on an empty workspace (no windows), unless "desktop_only" is off.
 "Arrange" mode lifts the widgets above windows so they can be dragged into place.
 Started by ~/.local/bin/widgets; hidden while Gaming mode is on.
 """
@@ -58,6 +59,7 @@ THEMES = {
 SIZES = {"small": 0.85, "medium": 1.0, "large": 1.2}
 DEFAULTS = {
     "enabled": True, "theme": "glass", "size": "medium", "h24": True, "arrange": False, "monitor": "",
+    "desktop_only": True,      # hide while the workspace has windows: widgets belong to the empty desktop
     "widgets": {
         "clock": {"on": True, "style": "stacked"},
         "system": {"on": False},
@@ -324,6 +326,10 @@ def main():
     gi.require_version("Gdk", "4.0")
     gi.require_version("Gtk4LayerShell", "1.0")
     from gi.repository import Gdk, Gio, GLib, Gtk
+    try:
+        from gi.repository import GLibUnix
+    except ImportError:                      # older PyGObject
+        GLibUnix = type("GLibUnix", (), {"signal_add": staticmethod(GLib.unix_signal_add)})
     from gi.repository import Gtk4LayerShell as LS
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import jtime as J
@@ -341,7 +347,8 @@ def main():
     prov = Gtk.CssProvider()
     Gtk.StyleContext.add_provider_for_display(display, prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
     st = {"conf": load_conf(), "wins": {}, "timers": [], "own_write": 0.0, "gaming": os.path.exists(GAMING_FLAG),
-          "bar": None, "cols": read_colors(), "sys": None, "reload": 0}
+          "bar": None, "cols": read_colors(), "sys": None, "reload": 0, "media_active": False,
+          "empty": True, "empty_timer": 0}
 
     def load_css():
         ui, ic = read_fonts()
@@ -366,6 +373,10 @@ def main():
         m = monitor()
         g = m.get_geometry() if m else None
         return (g.width, g.height) if g else (1920, 1080)
+
+    def icon_markup(cp):
+        """A Nerd Font icon inside other text: named font, so GTK measures its real width."""
+        return f'<span font_family="{read_fonts()[1]}">{icon(cp)}</span>'
 
     def lab(text="", css=(), xalign=0.0, **kw):
         lb = Gtk.Label(label=text, xalign=xalign, **kw)
@@ -529,8 +540,8 @@ def main():
             rows[key] = (bar, val, (ic, nm, bar, val))
         box.append(grid)
         foot = Gtk.Box(spacing=14)
-        temps = lab("", ("small", "num", "dim"), hexpand=True)
-        batt = lab("", ("small", "num"))
+        temps = lab("", ("small", "num", "dim"), hexpand=True, ellipsize=3)
+        batt = lab("", ("small", "num"), xalign=1.0)
         foot.append(temps)
         foot.append(batt)
         box.append(foot)
@@ -552,14 +563,14 @@ def main():
             rows["gpu"][1].set_label("asleep" if note == "asleep" else f"{gu:.0f}%" if gu is not None else "")
             t = []
             if d["cpu_temp"]:
-                t.append(f"{icon(0xF050F)} CPU {d['cpu_temp']:.0f}°")
+                t.append(f"{icon_markup(0xF050F)} CPU {d['cpu_temp']:.0f}°")
             if gt:
                 t.append(f"GPU {gt:.0f}°")
-            temps.set_label("   ".join(t))
+            temps.set_markup("   ".join(t))
             if d["battery"]:
                 pct, plugged = d["battery"]
                 lim = f" · limit {d['charge']}%" if d["charge"] and d["charge"] != "100" else ""
-                batt.set_label(f"{icon(0xF0084 if plugged else 0xF0079)} {pct:.0f}%{lim}")
+                batt.set_markup(f"{icon_markup(0xF0084 if plugged else 0xF0079)} {pct:.0f}%{lim}")
             batt.set_visible(bool(d["battery"]))
         every(2000, upd)
         return box
@@ -641,18 +652,19 @@ def main():
 
         def show(r):
             busy["on"] = False
-            win = win_ref.get("win")
             if r is None:
                 player["name"] = None
-                if win:
-                    win.set_visible(not cfg.get("hide_idle", True) and not st["gaming"] or st["conf"].get("arrange"))
+                if st["media_active"]:
+                    st["media_active"] = False
+                    apply_visibility()
                 title.set_label("Nothing playing")
                 artist.set_label("Play some music or a video")
                 prog.set_fraction(0)
                 set_art(None)
                 return False
-            if win and not st["gaming"]:
-                win.set_visible(True)
+            if not st["media_active"]:
+                st["media_active"] = True
+                apply_visibility()
             status, name, t, a, url, pos, length = r[:7]
             player["name"] = name
             title.set_label(t or name.title())
@@ -824,10 +836,25 @@ def main():
             drag.connect("drag-end", lambda *_: remember(key, rec["x"], rec["y"]))
             frame.add_controller(drag)
             frame.set_cursor(Gdk.Cursor.new_from_name("move"))
-        win.set_visible(not st["gaming"] or bool(arrange))
-        if key == "media" and not arrange and cfg.get("hide_idle", True):
-            win.set_visible(False)       # shows itself when something plays
         st["wins"][key] = rec
+        win.set_visible(should_show(key))
+
+    def should_show(key):
+        c = st["conf"]
+        if c.get("arrange"):
+            return True
+        if st["gaming"] or (c.get("desktop_only", True) and not st["empty"]):
+            return False
+        if key == "media" and c["widgets"]["media"].get("hide_idle", True) and not st["media_active"]:
+            return False
+        return True
+
+    def apply_visibility():
+        for key, rec in st["wins"].items():
+            v = should_show(key)
+            if rec["win"].get_visible() != v:
+                rec["win"].set_visible(v)
+        return False
 
     def set_pos(rec, x, y):
         rec["x"], rec["y"] = x, y
@@ -963,16 +990,65 @@ def main():
         g = os.path.exists(GAMING_FLAG)
         if g != st["gaming"]:
             st["gaming"] = g
-            if not st["conf"].get("arrange"):
-                for key, rec in st["wins"].items():
-                    if key != "media":
-                        rec["win"].set_visible(not g)
-                    elif g:
-                        rec["win"].set_visible(False)
+            apply_visibility()
         return True
     GLib.timeout_add(2000, gaming_check)
-    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, 15, lambda: (loop.quit(), False)[1])
-    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, 1, lambda: (later(), True)[1])
+
+    # ---- empty desktop: is there any window on the workspace shown on our monitor?
+    def hypr(*args):
+        try:
+            return json.loads(subprocess.run(["hyprctl", "-j", *args], capture_output=True, text=True,
+                                             timeout=2).stdout or "null")
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return None
+
+    def check_empty():
+        st["empty_timer"] = 0
+        m = monitor()
+        name = m.get_connector() if m else None
+        mons = hypr("monitors") or []
+        mon = next((x for x in mons if x.get("name") == name), mons[0] if mons else None)
+        empty = True
+        if mon:
+            shown = {mon.get("activeWorkspace", {}).get("id"), (mon.get("specialWorkspace") or {}).get("id")}
+            wss = hypr("workspaces") or []
+            empty = not any(w.get("id") in shown and w.get("windows", 0) > 0 for w in wss)
+        if empty != st["empty"]:
+            st["empty"] = empty
+            apply_visibility()
+        return False
+
+    def soon_check():
+        if not st.get("empty_timer"):
+            st["empty_timer"] = GLib.timeout_add(60, check_empty)
+        return False
+
+    def hypr_events():
+        import socket
+        path = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "hypr",
+                            os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", ""), ".socket2.sock")
+        keys = (b"workspace", b"openwindow", b"closewindow", b"movewindow", b"focusedmon", b"activespecial",
+                b"moveworkspace", b"destroyworkspace")
+        while True:
+            try:
+                sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                sock.connect(path)
+                buf = b""
+                while True:
+                    data = sock.recv(4096)
+                    if not data:
+                        break
+                    buf += data
+                    *lines, buf = buf.split(b"\n")
+                    if any(ln.startswith(keys) for ln in lines):
+                        GLib.idle_add(soon_check)
+            except OSError:
+                pass
+            time.sleep(2)            # Hyprland restarting: try again
+    threading.Thread(target=hypr_events, daemon=True).start()
+    GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, 15, lambda: (loop.quit(), False)[1])
+    GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, 1, lambda: (later(), True)[1])
+    check_empty()
     rebuild()
     if not st.get("quit"):
         loop.run()

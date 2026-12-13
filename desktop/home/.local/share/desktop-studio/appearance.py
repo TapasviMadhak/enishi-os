@@ -14,6 +14,8 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
 gi.require_version("Adw", "1")
 gi.require_version("GdkPixbuf", "2.0")
+gi.require_version("Pango", "1.0")
+gi.require_version("PangoCairo", "1.0")
 from gi.repository import Adw, Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
 
 HOME = os.path.expanduser("~")
@@ -96,14 +98,23 @@ def paint_backdrop(cr, w, h, blur=0, dim=1.0, radius=12):
         cr.paint()
 
 
-def _text(cr, txt, x, y, size, color, family="Inter", bold=False, anchor="center"):
-    cr.select_font_face(family, 0, 1 if bold else 0)
-    cr.set_font_size(size)
-    e = cr.text_extents(txt)
-    dx = {"center": -e.width / 2 - e.x_bearing, "left": -e.x_bearing, "right": -e.width - e.x_bearing}[anchor]
-    cr.move_to(x + dx, y - e.height / 2 - e.y_bearing)
+def _text(cr, txt, x, y, size, color, family="Inter", bold=False, anchor="center", fit=None):
+    """Text centred vertically on y. Pango, so missing glyphs (kanji) fall back to another font."""
+    from gi.repository import Pango, PangoCairo
+    layout = PangoCairo.create_layout(cr)
+    fd = Pango.FontDescription.from_string(f"{family}, Source Han Sans JP, Noto Sans CJK JP, sans-serif "
+                                           f"{'Bold ' if bold else ''}{size * 0.75:.1f}")
+    layout.set_font_description(fd)
+    layout.set_text(txt, -1)
+    _, log = layout.get_pixel_extents()
+    if fit and log.width > fit:                 # shrink to fit the given width
+        fd.set_size(int(fd.get_size() * fit / log.width))
+        layout.set_font_description(fd)
+        _, log = layout.get_pixel_extents()
+    dx = {"center": -log.width / 2, "left": 0, "right": -log.width}[anchor]
+    cr.move_to(x + dx - log.x, y - log.height / 2 - log.y)
     cr.set_source_rgba(*color)
-    cr.show_text(txt)
+    PangoCairo.show_layout(cr, layout)
 
 
 class Swatch(Gtk.DrawingArea):
@@ -521,7 +532,7 @@ class Window(Adw.ApplicationWindow):
         self.W = W
         self.wc = W.load_conf()
         g = Adw.PreferencesGroup(title="Desktop widgets",
-                                 description="They sit on the wallpaper behind your windows, use your theme colors "
+                                 description="They live on the wallpaper of an empty workspace, use your theme colors "
                                              "and hide while Gaming mode is on.")
         arrange = Gtk.Button(label="Arrange on desktop", valign=Gtk.Align.CENTER)
         arrange.add_css_class("suggested-action")
@@ -531,6 +542,12 @@ class Window(Adw.ApplicationWindow):
                                       active=self.wc.get("enabled", True))
         self.w_master.connect("notify::active", lambda r, _: self.w_set(enabled=r.get_active()))
         g.add(self.w_master)
+        only = Adw.SwitchRow(title="Only on an empty desktop",
+                             subtitle="Widgets disappear while a workspace has windows, so they never sit behind "
+                                      "(or show through) your apps",
+                             active=self.wc.get("desktop_only", True))
+        only.connect("notify::active", lambda r, _: self.w_set(desktop_only=r.get_active()))
+        g.add(only)
         self.w_switches = {}
         for key, (title, sub) in W.WIDGETS.items():
             cfg = self.wc["widgets"][key]
@@ -726,12 +743,12 @@ class Window(Adw.ApplicationWindow):
             import jtime
             words = jtime.words_time(t).split(" ")
             mid = (len(words) + 1) // 2
-            _text(cr, " ".join(words[:mid]), cx, cy - 10, 17, fg, bold=True)
-            _text(cr, " ".join(words[mid:]), cx, cy + 12, 17, ac, bold=True)
+            _text(cr, " ".join(words[:mid]), cx, cy - 10, 17, fg, bold=True, fit=w - 20)
+            _text(cr, " ".join(words[mid:]), cx, cy + 12, 17, ac, bold=True, fit=w - 20)
         elif style == "kanji":
             import jtime
-            _text(cr, jtime.kanji_time(t, h24), cx, cy - 6, 26, fg, family="Noto Serif CJK JP", bold=True)
-            _text(cr, jtime.kanji_date(t), cx, cy + 24, 10, ac, family="Noto Serif CJK JP")
+            _text(cr, jtime.kanji_time(t, h24), cx, cy - 6, 26, fg, family="Noto Serif CJK JP", bold=True, fit=w - 20)
+            _text(cr, jtime.kanji_date(t), cx, cy + 24, 10, ac, family="Noto Serif CJK JP", fit=w - 20)
         else:
             _text(cr, f"{hm}  ·  {time.strftime('%a %d %b')}", cx, cy, 14, fg, bold=True)
 
@@ -880,14 +897,15 @@ class Window(Adw.ApplicationWindow):
             _text(cr, date, cx, cy - 2, 8, ac)
             field(cx, cy + 24, 110)
         elif layout == "side":
-            _text(cr, hm, 14, h - 46, 44, fg, bold=True, anchor="left")
-            _text(cr, date, 16, h - 26, 8, ac, anchor="left")
+            _text(cr, hm, 14, h - 58, 40, fg, bold=True, anchor="left")
+            _text(cr, date, 16, h - 30, 8, ac, anchor="left")
             field(14 + 55, h - 12, 110, 13)
         elif layout == "kanji":
             import jtime
             t = jtime.kanji_time(time.localtime(), c.get("h24", True))
-            for i, ch in enumerate(t[:6]):
-                _text(cr, ch, w - 40, 22 + i * 18, 16, fg, family="Noto Serif CJK JP", bold=True)
+            step = min(18, (h - 24) / max(1, len(t)))
+            for i, ch in enumerate(t):
+                _text(cr, ch, w - 40, 14 + step / 2 + i * step, step * 0.85, fg, family="Noto Serif CJK JP", bold=True)
             dt = jtime.kanji_date(time.localtime()).split(" ")[0]
             for i, ch in enumerate(dt[:7]):
                 _text(cr, ch, w - 16, 24 + i * 12, 8, ac, family="Noto Serif CJK JP")
