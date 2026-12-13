@@ -1,5 +1,5 @@
 #!/bin/bash
-# Kitsune OS installer launcher: CachyOS's calamares-online.sh plus the Kitsune patch step.
+# Oni OS installer launcher: CachyOS's calamares-online.sh plus the Oni patch step.
 
 main() {
     # Remove current keyring first, to complete initiate it
@@ -19,7 +19,7 @@ main() {
     timedatectl set-ntp true
 
     local progname="$(basename "$0")"
-    local log="/home/liveuser/kitsune-install.log"
+    local log="/home/liveuser/oni-install.log"
     local mode="online"  # TODO: keep this line for now
 
     local SYSTEM=""
@@ -49,9 +49,36 @@ EOF
 
     sudo cp "/usr/share/calamares/settings_${mode}.conf" /etc/calamares/settings.conf
 
-    # Kitsune OS: install the Kitsune desktop (and skip the desktop picker), Kitsune branding
-    sudo python3 /usr/share/kitsune/calamares/patch.py || { echo "Kitsune installer patch failed, see above"; read -r; exit 1; }
-    exec pkexec-wrapper calamares -D6 >> $log
+    # Oni OS: install the Oni desktop (and skip the desktop picker), Oni branding
+    sudo python3 /usr/share/oni/calamares/patch.py || { echo "Oni installer patch failed, see above"; read -r; exit 1; }
+
+    # Oni OS: Calamares needs the kpmcore library it was built against. When Arch updates kpmcore before
+    # CachyOS rebuilds Calamares (or the other way round) a library goes missing: update kpmcore to match.
+    local libs
+    libs="/usr/bin/calamares $(find /usr/lib/calamares /usr/lib -maxdepth 3 -name 'libcalamares*.so*' 2>/dev/null)"
+    # shellcheck disable=SC2086
+    if ldd $libs 2>/dev/null | grep -q "libkpmcore.*not found"; then
+        echo "Updating kpmcore to match the installer..."
+        sudo pacman -S --noconfirm kpmcore
+    fi
+    # shellcheck disable=SC2086
+    if ldd $libs 2>/dev/null | grep -q "not found"; then
+        ldd $libs 2>/dev/null | grep "not found" | sort -u
+        echo; echo "The installer is missing the libraries above. Please report this at https://github.com/TapasviMadhak/oni-os/issues"
+        read -r; exit 1
+    fi
+
+    # Not pkexec-wrapper: it passes WAYLAND_DISPLAY as a bare name, which root can only resolve on KDE.
+    # Hand over the full socket path so Calamares opens on Hyprland.
+    pkexec env HOME="$HOME" DISPLAY="$DISPLAY" WAYLAND_DISPLAY="$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" \
+        QT_QPA_PLATFORM="wayland;xcb" XDG_CURRENT_DESKTOP="$XDG_CURRENT_DESKTOP" XDG_SESSION_TYPE="$XDG_SESSION_TYPE" \
+        dbus-launch calamares -D6 >> "$log" 2>&1
+    local rc=$?
+    if [ $rc -ne 0 ]; then
+        echo; echo "The installer stopped with an error ($rc). Last lines of $log:"; tail -n 15 "$log"
+        echo; echo "Press Enter to close."; read -r
+    fi
+    exit $rc
 }
 
 main "$@"

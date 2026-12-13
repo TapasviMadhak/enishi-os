@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# kitsune-setup — put the Kitsune OS desktop on a CachyOS system.
+# oni-setup — put the Oni OS desktop on a CachyOS system.
 #
-#   kitsune-setup system [--src DIR]      (root) system files, /etc/skel, services, branding
-#   kitsune-setup user [NAME] [--src DIR] copy the desktop into a user's home (replaced files are backed up)
-#   kitsune-setup all [--src DIR]         (root) system + every existing user (uid 1000-59999)
+#   oni-setup system [--src DIR]      (root) system files, /etc/skel, services, branding
+#   oni-setup user [NAME] [--src DIR] copy the desktop into a user's home (replaced files are backed up)
+#   oni-setup all [--src DIR]         (root) system + every existing user (uid 1000-59999)
 #
 # DIR is the folder holding home/, system/ and wallpapers/: the repo's desktop/ folder, or
-# /usr/share/kitsune on an installed system (the default).
+# /usr/share/oni on an installed system (the default).
 set -euo pipefail
 
-SRC=/usr/share/kitsune
+SRC=/usr/share/oni
 CMD=${1:-}; shift || true
 NAME=""
 while [ $# -gt 0 ]; do
@@ -19,9 +19,9 @@ while [ $# -gt 0 ]; do
         *) NAME=$1; shift ;;
     esac
 done
-[ -d "$SRC/home" ] && [ -d "$SRC/system" ] || { echo "kitsune-setup: no desktop files in $SRC" >&2; exit 1; }
-say() { printf '\033[38;2;255;138;61m🦊 %s\033[0m\n' "$*"; }
-need_root() { [ "$(id -u)" = 0 ] || { echo "kitsune-setup $CMD must run as root (sudo)" >&2; exit 1; }; }
+[ -d "$SRC/home" ] && [ -d "$SRC/system" ] || { echo "oni-setup: no desktop files in $SRC" >&2; exit 1; }
+say() { printf '\033[38;2;229;56;59m👹 %s\033[0m\n' "$*"; }
+need_root() { [ "$(id -u)" = 0 ] || { echo "oni-setup $CMD must run as root (sudo)" >&2; exit 1; }; }
 
 system_setup() {
     need_root
@@ -33,17 +33,17 @@ system_setup() {
     visudo -cf /etc/sudoers.d/50-desktop-admin >/dev/null
 
     # keep a copy of the desktop for new users and for re-running this script
-    if [ "$SRC" != /usr/share/kitsune ]; then
-        rm -rf /usr/share/kitsune
-        mkdir -p /usr/share/kitsune
-        cp -r "$SRC/home" "$SRC/system" "$SRC/wallpapers" /usr/share/kitsune/
-        [ -f "$SRC/packages.txt" ] && cp "$SRC/packages.txt" /usr/share/kitsune/
-        install -Dm755 "$SRC/kitsune-setup" /usr/bin/kitsune-setup
+    if [ "$SRC" != /usr/share/oni ]; then
+        rm -rf /usr/share/oni
+        mkdir -p /usr/share/oni
+        cp -r "$SRC/home" "$SRC/system" "$SRC/wallpapers" /usr/share/oni/
+        [ -f "$SRC/packages.txt" ] && cp "$SRC/packages.txt" /usr/share/oni/
+        install -Dm755 "$SRC/oni-setup" /usr/bin/oni-setup
     fi
 
-    printf 'Kitsune OS %s (based on CachyOS)\nhttps://github.com/TapasviMadhak/kitsune-os\n' "$(date +%Y.%m.%d)" > /etc/kitsune-release
+    printf 'Oni OS %s (based on CachyOS)\nhttps://github.com/TapasviMadhak/oni-os\n' "$(date +%Y.%m.%d)" > /etc/oni-release
 
-    say "New users get the Kitsune desktop (/etc/skel)"
+    say "New users get the Oni desktop (/etc/skel)"
     cp -r "$SRC/home/." /etc/skel/
 
     say "Services"
@@ -63,9 +63,9 @@ user_setup() {
     [ -n "$home" ] && [ -d "$home" ] || { echo "no home folder for $user" >&2; exit 1; }
     if [ "$(id -u)" != 0 ] && [ "$user" != "$(id -un)" ]; then need_root; fi
     stamp=$(date +%Y%m%d-%H%M%S)
-    backup="$home/.kitsune-backup-$stamp"
+    backup="$home/.oni-backup-$stamp"
     say "Desktop for $user (old files → ${backup/#$home/~})"
-    # back up whatever Kitsune is about to replace
+    # back up whatever Oni is about to replace
     while IFS= read -r -d '' f; do
         rel=${f#"$SRC/home/"}
         if [ -e "$home/$rel" ] && ! cmp -s "$f" "$home/$rel"; then
@@ -76,7 +76,7 @@ user_setup() {
     cp -r "$SRC/home/." "$home/"
     [ "$(id -u)" = 0 ] && chown -R "$user:$group" "$home/.config" "$home/.local"
     [ -d "$backup" ] && [ "$(id -u)" = 0 ] && chown -R "$user:$group" "$backup"
-    rm -f "$home/.local/state/kitsune/firstrun-done"      # adapt to this PC at the next login
+    rm -f "$home/.local/state/oni/firstrun-done"      # adapt to this PC at the next login
     if [ "$(getent passwd "$user" | cut -d: -f7)" != /usr/bin/fish ] && [ -x /usr/bin/fish ] && [ "$(id -u)" = 0 ]; then
         chsh -s /usr/bin/fish "$user" >/dev/null || true
     fi

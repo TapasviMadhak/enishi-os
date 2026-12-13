@@ -1,12 +1,12 @@
-# Building the Kitsune OS ISO
+# Building the Oni OS ISO
 
 ```bash
 sudo pacman -S --needed archiso git
-./iso/build.sh                       # → out/cachyos-kitsune-os-<date>-x86_64.iso + .sha256
+./iso/build.sh                       # → out/cachyos-oni-os-<date>-x86_64.iso + .sha256
 ```
 
 `build.sh` clones CachyOS's official [live ISO profile](https://github.com/CachyOS/CachyOS-Live-ISO)
-at a pinned commit into `vendor/`, copies it to `build/profile`, applies the Kitsune overlay and runs
+at a pinned commit into `vendor/`, copies it to `build/profile`, applies the Oni overlay and runs
 `mkarchiso`. Nothing in `vendor/` is edited. Needs about 20 GB free in `build/`, which you can delete afterwards.
 
 | File | What it does |
@@ -14,7 +14,7 @@ at a pinned commit into `vendor/`, copies it to `build/profile`, applies the Kit
 | `packages-remove.txt` | taken out of CachyOS's live list (the KDE live session and a few big tools) |
 | `packages-add.txt` | extra packages for the live system |
 | `packages-live-skip.txt` | in `desktop/packages.txt` but not on the ISO (Steam & co.): the installer downloads them |
-| `airootfs/` | live-only files: greetd autologin into Hyprland, the welcome window, the installer launcher and `usr/share/kitsune/calamares/patch.py` |
+| `airootfs/` | live-only files: greetd autologin into Hyprland, the welcome window, the installer launcher and `usr/share/oni/calamares/patch.py` |
 | `art/`, `make-art.sh` | GRUB/syslinux splash and installer artwork, drawn from the logo and wallpapers |
 
 ## How the installer works
@@ -23,21 +23,36 @@ The live system keeps CachyOS's **online** Calamares installer: it downloads cur
 install is never older than the repositories. `calamares-online.sh` updates Calamares, then runs
 `patch.py`, which:
 
-1. adds a hidden, always-selected **Kitsune OS desktop** package group (from `desktop/packages.txt`) and skips the Desktop picker;
-2. uses only the ISO's own package list (CachyOS's online list has no Kitsune group);
-3. after the bootloader step copies `/usr/share/kitsune` into the new system and runs `kitsune-setup all`
+1. adds a hidden, always-selected **Oni OS desktop** package group (from `desktop/packages.txt`) and skips the Desktop picker;
+2. uses only the ISO's own package list (CachyOS's online list has no Oni group);
+3. after the bootloader step copies `/usr/share/oni` into the new system and runs `oni-setup all`
    (system files, services, `/etc/skel`, and the desktop for the new user);
-4. switches the branding to Kitsune (name, logo, colors, boot entry `Kitsune`).
+4. switches the branding to Oni (name, logo, colors, boot entry `Oni`).
 
 ## Why the file name starts with `cachyos-`
 
 [hop](https://github.com/Arjun-Ingole/hop) installs Linux next to Windows without a USB stick. For an ISO
 you bring, it decides how to boot it **from the file name** (`engine/Catalog.ps1`, `Get-KnownIso`):
 `cachyos-*` gets CachyOS's boot handling (it rewrites `archisosearchuuid=` in `boot/grub/grub.cfg` to
-its own partition label). The Kitsune ISO keeps CachyOS's layout (`arch/`, `airootfs.sfs`, GRUB config),
+its own partition label). The Oni ISO keeps CachyOS's layout (`arch/`, `airootfs.sfs`, GRUB config),
 so that handling works unchanged. Any other name would be treated as an Ubuntu ISO and fail to start.
 
 ## Size
 
-GitHub release files must be under 2 GiB. `build.sh` warns when the ISO is bigger. To shrink it, add
-packages to `packages-remove.txt` (for example the LTS kernel set, ZFS, or `noto-fonts-cjk` replaced by a smaller CJK font).
+GitHub release files must be under 2 GiB. `build.sh` warns when the ISO is bigger. To keep it small, the live
+image (not the installed system) leaves out:
+
+- the LTS kernel: every boot entry uses `linux-cachyos`; an install can still choose any kernel
+- the NVIDIA driver: the live session runs on nouveau, and the installer adds the right driver with `chwd`
+- docs, man pages, translations other than English, and the Bibata cursor variants the desktop doesn't use
+  (`NoExtract` in the build's pacman.conf), plus `gcc` and the CachyOS wallpaper pack
+
+To shrink it further, add packages to `packages-remove.txt` or `packages-live-skip.txt`.
+
+## Installer libraries
+
+The installer (CachyOS's Calamares) is updated from the repos when it starts, and it must match the
+`kpmcore` library in the image. When Arch updates kpmcore before CachyOS rebuilds Calamares, `iso/pins.txt`
+takes the matching kpmcore from the Arch Linux Archive, and `build.sh` refuses to finish if any library the
+installer needs is missing. `calamares-online.sh` also updates kpmcore on the live system when Calamares
+was rebuilt first.

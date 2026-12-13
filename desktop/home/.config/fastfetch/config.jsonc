@@ -1,18 +1,18 @@
-// Kitsune OS terminal greeting (fish runs `fastfetch` when it starts)
+// Oni OS terminal greeting (fish runs `fastfetch` when it starts)
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
   "logo": {
-    "source": "/usr/share/fastfetch/logos/kitsune.txt",
-    "color": { "1": "38;2;255;138;61", "2": "38;2;43;27;47", "3": "38;2;255;243;230" },
+    "source": "/usr/share/fastfetch/logos/oni.txt",
+    "color": { "1": "38;2;229;56;59", "2": "38;2;245;184;65", "3": "38;2;255;241;220" },
     "padding": { "top": 1, "right": 3 }
   },
-  "display": { "separator": "  ", "color": { "keys": "38;2;255;138;61" } },
+  "display": { "separator": "  ", "color": { "keys": "38;2;229;56;59" } },
   "modules": [
     { "type": "title", "format": "{user-name}@{host-name}" },
     "separator",
-    { "type": "command", "key": "󰣇 OS", "text": "head -1 /etc/kitsune-release 2>/dev/null || echo 'Kitsune OS'" },
+    { "type": "command", "key": "󰣇 OS", "text": "head -1 /etc/oni-release 2>/dev/null || echo 'Oni OS'" },
     { "type": "kernel", "key": " Kernel" },
-    { "type": "wm", "key": " Desktop", "format": "Kitsune · {pretty-name}" },
+    { "type": "wm", "key": " Desktop", "format": "Oni · {pretty-name}" },
     { "type": "host", "key": "󰌢 Model" },
     { "type": "cpu", "key": " CPU" },
     { "type": "gpu", "key": "󰍹 GPU" },

@@ -1,4 +1,4 @@
-# Kitsune OS live session: log straight into the Kitsune desktop as liveuser
+# Oni OS live session: log straight into the Oni desktop as liveuser
 [terminal]
 vt = 1
 

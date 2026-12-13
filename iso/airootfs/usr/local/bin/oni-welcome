@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Kitsune OS live session: welcome window with the Install button."""
+"""Oni OS live session: welcome window with the Install button."""
 import os
 import subprocess
 
@@ -13,7 +13,7 @@ CSS = b"""
 .hero { font-size: 30px; font-weight: 800; }
 .sub { font-size: 14px; opacity: .8; }
 .install { padding: 12px 28px; font-size: 16px; font-weight: 700; border-radius: 14px;
-           background: linear-gradient(135deg, #FFB347, #FF5E3A); color: #1A0E1F; }
+           background: linear-gradient(135deg, #FF5A4E, #C21D2B); color: #FFF6EE; }
 .tip { font-size: 12px; opacity: .7; }
 """
 
@@ -24,13 +24,13 @@ def online():
 
 class Win(Adw.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title="Welcome to Kitsune OS", default_width=640, default_height=560)
+        super().__init__(application=app, title="Welcome to Oni OS", default_width=640, default_height=560)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_top=28, margin_bottom=24,
                       margin_start=36, margin_end=36, valign=Gtk.Align.CENTER)
-        logo = Gtk.Image.new_from_file("/usr/share/icons/hicolor/scalable/apps/kitsune.svg")
+        logo = Gtk.Image.new_from_file("/usr/share/icons/hicolor/scalable/apps/oni.svg")
         logo.set_pixel_size(112)
         box.append(logo)
-        t = Gtk.Label(label="Welcome to Kitsune OS")
+        t = Gtk.Label(label="Welcome to Oni OS")
         t.add_css_class("hero")
         box.append(t)
         s = Gtk.Label(label="CachyOS speed, a hand-made Hyprland desktop and one-key Gaming mode.\n"
@@ -51,7 +51,7 @@ class Win(Adw.ApplicationWindow):
         lst.append(keys)
         box.append(lst)
 
-        btn = Gtk.Button(label="Install Kitsune OS", halign=Gtk.Align.CENTER)
+        btn = Gtk.Button(label="Install Oni OS", halign=Gtk.Align.CENTER)
         btn.add_css_class("install")
         btn.connect("clicked", self.install)
         box.append(btn)
@@ -70,13 +70,13 @@ class Win(Adw.ApplicationWindow):
         GLib.timeout_add_seconds(4, lambda: (self.check_net(), False)[1])
 
     def install(self, *_):
-        subprocess.Popen(["kitty", "--class", "kitsune-install", "-e", "/usr/local/bin/calamares-online.sh"],
+        subprocess.Popen(["kitty", "--class", "oni-install", "-e", "/usr/local/bin/calamares-online.sh"],
                          start_new_session=True)
         self.close()
 
 
 def main():
-    app = Adw.Application(application_id="os.kitsune.Welcome")
+    app = Adw.Application(application_id="os.oni.Welcome")
     app.connect("activate", lambda a: (Gtk.StyleContext.add_provider_for_display(
         __import__("gi.repository.Gdk", fromlist=["Gdk"]).Display.get_default(), css(), 800), Win(a).present()))
     app.run()

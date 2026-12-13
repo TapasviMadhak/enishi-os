@@ -14,7 +14,7 @@ import sys
 import tempfile
 import time
 
-SOCK = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "kitsune-vm", "qmp.sock")
+SOCK = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "oni-vm", "qmp.sock")
 
 
 def qmp(*cmds):
@@ -60,7 +60,7 @@ def type_text(t):
             key(PLAIN[ch])
         else:
             key(ch)
-        time.sleep(0.03)
+        time.sleep(0.12)  # wait out the 80 ms hold, or keys overlap and stick
 
 
 def click(x, y, w=1280, h=800):
@@ -80,6 +80,37 @@ def shot(path):
     os.unlink(tmp)
 
 
+def run(command, timeout=120):
+    """Run a shell command as root inside the VM (needs qemu-guest-agent) and return its output."""
+    import base64, json, socket
+    path = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "oni-vm", "qga.sock")
+
+    def call(req):
+        with socket.socket(socket.AF_UNIX) as s:
+            s.connect(path)
+            s.settimeout(30)
+            s.sendall(json.dumps(req).encode() + b"\n")
+            buf = b""
+            while not buf.endswith(b"\n"):
+                buf += s.recv(65536)
+        r = json.loads(buf)
+        if "error" in r:
+            raise SystemExit(r["error"])
+        return r["return"]
+
+    pid = call({"execute": "guest-exec", "arguments": {"path": "/bin/bash", "arg": ["-c", command],
+                                                       "capture-output": True}})["pid"]
+    end = time.time() + timeout
+    while time.time() < end:
+        st = call({"execute": "guest-exec-status", "arguments": {"pid": pid}})
+        if st["exited"]:
+            out = base64.b64decode(st.get("out-data", "")).decode(errors="replace")
+            err = base64.b64decode(st.get("err-data", "")).decode(errors="replace")
+            return st.get("exitcode", -1), out + err
+        time.sleep(0.5)
+    return -1, "timeout"
+
+
 if __name__ == "__main__":
     cmd, args = sys.argv[1], sys.argv[2:]
     if cmd == "shot":
@@ -88,6 +119,10 @@ if __name__ == "__main__":
         key(*args)
     elif cmd == "type":
         type_text(" ".join(args))
+    elif cmd == "run":
+        code, out = run(" ".join(args))
+        print(out, end="")
+        sys.exit(code)
     elif cmd == "click":
         click(*map(float, args))
     else:

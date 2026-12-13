@@ -9,7 +9,7 @@
 set -euo pipefail
 K=$(cd "$(dirname "$(realpath "$0")")/.." && pwd)
 ISO=${ISO:-$(ls -t "$K"/out/*.iso | head -1)}
-RUN=${XDG_RUNTIME_DIR:-/tmp}/kitsune-vm
+RUN=${XDG_RUNTIME_DIR:-/tmp}/oni-vm
 mkdir -p "$RUN"
 cp -n /usr/share/edk2/x64/OVMF_VARS.4m.fd "$RUN/vars.fd" 2>/dev/null || true
 
@@ -32,4 +32,6 @@ exec qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp 4 -m 6G \
     -device virtio-vga-gl -device virtio-tablet -device virtio-keyboard \
     -nic user,model=virtio-net-pci \
     -audiodev none,id=snd -device intel-hda -device hda-duplex,audiodev=snd \
+    -device virtio-serial -chardev "socket,path=$RUN/qga.sock,server=on,wait=off,id=qga0" \
+    -device virtserialport,chardev=qga0,name=org.qemu.guest_agent.0 \
     -qmp "unix:$RUN/qmp.sock,server,nowait" "${display[@]}"

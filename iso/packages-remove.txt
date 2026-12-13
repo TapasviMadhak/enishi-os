@@ -1,5 +1,5 @@
-# Removed from CachyOS's live package list: the KDE Plasma live session (Kitsune boots into Hyprland)
-# and a few large tools that the Kitsune live system doesn't need.
+# Removed from CachyOS's live package list: the KDE Plasma live session (Oni boots into Hyprland)
+# and a few large tools that the Oni live system doesn't need.
 bluedevil
 breeze-gtk
 cachyos-kde-settings
@@ -25,3 +25,13 @@ clonezilla
 occt
 irssi
 lynx
+
+# size (GitHub release files must be under 2 GiB):
+# one kernel in the live system; the LTS kernel was only a fallback entry
+linux-cachyos-lts
+linux-cachyos-lts-nvidia-open
+linux-cachyos-lts-zfs
+# no NVIDIA driver in the live session (it runs on nouveau); the installer adds the right driver with chwd
+linux-cachyos-nvidia-open
+nvidia-utils
+gcc

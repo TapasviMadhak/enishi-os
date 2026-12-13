@@ -1,0 +1,8 @@
+# Packages the ISO takes from the Arch Linux Archive instead of the current repos: one URL per line.
+# build.sh checks each signature and puts them in a small local repo that wins over the normal repos.
+#
+# kpmcore: Arch moved kpmcore 26.12 to libkpmcore.so.14 (Dec 2026), but CachyOS's Calamares is still
+# built against libkpmcore.so.13. Remove this line once build.sh stops reporting a missing installer
+# library without it. (On the live system, calamares-online.sh also updates kpmcore if Calamares
+# is rebuilt first.)
+https://archive.archlinux.org/packages/k/kpmcore/kpmcore-26.08.3-1-x86_64.pkg.tar.zst

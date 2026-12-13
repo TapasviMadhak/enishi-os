@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Install Kitsune OS
-GenericName=Installer
-Comment=Install Kitsune OS on this computer
-Exec=/usr/local/bin/kitsune-welcome
-Icon=kitsune
-Categories=System;
-Keywords=install;installer;calamares;

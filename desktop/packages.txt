@@ -1,4 +1,4 @@
-# Kitsune OS desktop: installed by install.sh and by the Kitsune installer (Calamares).
+# Oni OS desktop: installed by install.sh and by the Oni installer (Calamares).
 # One package per line; everything is in the official CachyOS / Arch repositories.
 
 ## Hyprland session
@@ -23,7 +23,7 @@ rofi
 rofi-emoji
 libnotify
 
-## Kitsune apps (GTK4 / Python)
+## Oni apps (GTK4 / Python)
 python
 python-gobject
 python-cairo

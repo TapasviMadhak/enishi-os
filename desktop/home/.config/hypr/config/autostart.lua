@@ -3,7 +3,7 @@ local app = "uwsm app -- "
 
 hl.on("hyprland.start", function ()
     hl.exec_cmd("dbus-update-activation-environment --systemd --all")
-    hl.exec_cmd(SCRIPTS .. "kitsune-firstrun")   -- one time per user, then a no-op
+    hl.exec_cmd(SCRIPTS .. "oni-firstrun")   -- one time per user, then a no-op
     hl.exec_cmd(app .. "awww-daemon")
     hl.exec_cmd("sleep 0.5 && " .. SCRIPTS .. "wallpaper --restore")
     hl.exec_cmd(app .. "waybar")

@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Oni OS Welcome
+Exec=/usr/local/bin/oni-welcome
+Icon=oni
+X-GNOME-Autostart-Delay=4

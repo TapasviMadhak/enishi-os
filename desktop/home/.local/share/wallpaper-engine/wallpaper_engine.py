@@ -156,8 +156,8 @@ class Window(Adw.ApplicationWindow):
             self.filter.add(Adw.Toggle(name=name, label=label))
         self.filter.set_active_name("all")
         self.filter.connect("notify::active-name", lambda *_: self.apply_filter())
-        # collections = the file-name prefix before the first "-" (live- ignored), e.g. kitsune-dawn.png
-        labels = {"kitsune": "Kitsune", "cachyos": "CachyOS", "lofi": "Lofi", "ink": "Ink", "catppuccin": "Catppuccin",
+        # collections = the file-name prefix before the first "-" (live- ignored), e.g. oni-dawn.png
+        labels = {"oni": "Oni", "cachyos": "CachyOS", "lofi": "Lofi", "ink": "Ink", "catppuccin": "Catppuccin",
                   "tokyonight": "Tokyo Night", "gruvbox": "Gruvbox", "nord": "Nord", "rosepine": "Rosé Pine",
                   "everforest": "Everforest", "dracula": "Dracula"}
         tags = {}
