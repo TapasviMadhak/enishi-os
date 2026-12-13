@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Draw the artwork from the logo and wallpapers: installer branding, GRUB + syslinux splash, website images.
+# Draw the artwork from the logo and wallpapers: installer branding, GRUB + syslinux splash, README logo.
 # (Run tools/make-wallpapers.py first if the wallpapers changed.)
 set -euo pipefail
 K=$(cd "$(dirname "$0")/.." && pwd)
@@ -37,14 +37,6 @@ slide "$K/desktop/wallpapers/oni-forest.png" "$B/slide2.png" "Steam, Heroic and 
 slide "$K/desktop/wallpapers/oni-night.png"  "$B/slide3.png" "Make it yours" "Appearance: 25 themes, bar styles, fonts, wallpapers and desktop pets"
 slide "$K/desktop/wallpapers/oni-ember.png"  "$B/slide4.png" "Super + F1 shows every shortcut" "Super + Z for your apps, Super + , for Settings"
 
-# website
-D=$K/docs/assets
-mkdir -p "$D/wallpapers"
-for f in "$K"/desktop/wallpapers/oni-*.png; do
-    magick "$f" -resize 1600x -quality 82 "$D/wallpapers/$(basename "${f%.png}").jpg"
-done
-cp "$SVG" "$D/logo.svg"
-magick -background none -density 400 "$SVG" -resize 64x64 "$D/favicon.png"
-banner "$K/desktop/wallpapers/oni-dusk.png" 1200x630 "$D/og.png" 190 64
-magick "$D/og.png" -quality 86 "$D/og.jpg" && rm "$D/og.png"
+# logo for the README
+cp "$SVG" "$K/assets/logo.svg"
 echo "art ok"

@@ -1,16 +1,15 @@
 <p align="center">
-  <img src="docs/assets/logo.svg" width="120" alt="Oni OS logo: a red oni mask">
+  <img src="assets/logo.svg" width="120" alt="Oni OS logo: a red oni mask">
 </p>
 
 <h1 align="center">Oni OS</h1>
 
 <p align="center">
   <b>CachyOS speed · a hand-made Hyprland desktop · one-key Gaming mode on any PC</b><br>
-  Free and open source. <a href="https://tapasvimadhak.github.io/oni-os/">Website</a> ·
-  <a href="https://github.com/TapasviMadhak/oni-os/releases/latest">Download</a>
+  Free and open source. <a href="https://github.com/TapasviMadhak/oni-os/releases/latest">Download</a>
 </p>
 
-<p align="center"><img src="docs/assets/screenshots/desktop.jpg" width="820" alt="The Oni OS desktop: fastfetch with the oni logo and the Appearance studio"></p>
+<p align="center"><img src="assets/screenshots/desktop.jpg" width="820" alt="The Oni OS desktop: fastfetch with the oni logo and the Appearance studio"></p>
 
 Oni OS (鬼, the horned "demon" of Japanese folklore) is **CachyOS** with a ready-made desktop on top. CachyOS is an
 Arch-based system with kernels and packages tuned for speed, and it ships Steam, Proton, Lutris and
@@ -104,7 +103,7 @@ desktop/system/      root parts: desktop-admin (performance/fan/charge helper), 
 desktop/packages.txt everything the desktop needs (official CachyOS/Arch repos only)
 desktop/oni-setup  installs the above (used by install.sh, the ISO and the installer)
 iso/                 the ISO: CachyOS's archiso profile (pinned) + Oni overlay + installer patch
-docs/                the website (GitHub Pages)
+assets/              logo and screenshots for this page
 tools/               wallpaper generator, import script for the maintainer's own desktop
 ```
 
@@ -116,4 +115,6 @@ tools/               wallpaper generator, import script for the maintainer's own
 - [Hyprland](https://hypr.land), Waybar, SwayNC, rofi, matugen, awww, mpvpaper and many more.
 - Oni OS code: GPL-3.0 (see `LICENSE`). Wallpapers and logo: CC BY 4.0, © Tapasvi Madhak.
 
-Made by [Tapasvi Madhak](https://github.com/TapasviMadhak) 👹
+## About
+
+Oni OS is made by **Tapasvi Madhak**: [tapasvimadhak.works](https://tapasvimadhak.works) · [GitHub](https://github.com/TapasviMadhak)
