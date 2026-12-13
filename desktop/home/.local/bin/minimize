@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# minimize push|pop|show   — 4-finger swipe down = push (minimize), 4-finger swipe up = pop (restore last)
+#   show: peek at all minimized windows (SUPER+M toggles the hidden "minimized" workspace)
+STACK="${XDG_RUNTIME_DIR:-/tmp}/minimized-stack"
+in_min() { hyprctl clients -j | jq -r '.[] | select(.workspace.name=="special:minimized") | .address'; }
+case "${1:-push}" in
+  push)
+    a=$(hyprctl activewindow -j | jq -r '.address // empty'); [ -n "$a" ] || exit 0
+    hyprctl dispatch "hl.dsp.window.move({ workspace = \"special:minimized\", follow = false, window = \"address:$a\" })" >/dev/null
+    echo "$a" >> "$STACK"
+    n=$(in_min | wc -l); notify-send -t 1200 -h string:x-canonical-private-synchronous:minimize "Minimized" "Swipe up with 4 fingers to bring it back ($n hidden)" ;;
+  pop)
+    live=$(in_min); [ -n "$live" ] || { notify-send -t 1200 -h string:x-canonical-private-synchronous:minimize "No minimized windows"; exit 0; }
+    a=""; while read -r x; do grep -qx "$x" <<<"$live" && a="$x"; done < <(cat "$STACK" 2>/dev/null)
+    [ -n "$a" ] || a=$(tail -1 <<<"$live")
+    ws=$(hyprctl activeworkspace -j | jq -r .id)
+    hyprctl dispatch "hl.dsp.window.move({ workspace = \"$ws\", window = \"address:$a\" })" >/dev/null
+    hyprctl dispatch "hl.dsp.focus({ window = \"address:$a\" })" >/dev/null
+    grep -vx "$a" "$STACK" > "$STACK.tmp" 2>/dev/null; mv -f "$STACK.tmp" "$STACK" ;;
+  show) hyprctl dispatch 'hl.dsp.workspace.toggle_special("minimized")' >/dev/null ;;
+esac

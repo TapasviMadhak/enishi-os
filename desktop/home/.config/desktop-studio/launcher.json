@@ -1,0 +1,7 @@
+{
+ "layout": "fullscreen",
+ "icon_size": "medium",
+ "view": "grid",
+ "categories": true,
+ "pinned": []
+}

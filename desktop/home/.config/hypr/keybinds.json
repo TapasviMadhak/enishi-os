@@ -1,0 +1,1061 @@
+{
+ "version": 1,
+ "binds": [
+  {
+   "category": "Apps",
+   "desc": "Terminal (kitty)",
+   "keys": "SUPER + Return",
+   "type": "exec",
+   "command": "uwsm app -- kitty",
+   "flags": []
+  },
+  {
+   "category": "Apps",
+   "desc": "Browser (Brave)",
+   "keys": "SUPER + W",
+   "type": "exec",
+   "command": "uwsm app -- brave",
+   "flags": []
+  },
+  {
+   "category": "Apps",
+   "desc": "Browser (Brave)",
+   "keys": "SUPER + B",
+   "type": "exec",
+   "command": "uwsm app -- brave",
+   "flags": []
+  },
+  {
+   "category": "Apps",
+   "desc": "File manager (Dolphin)",
+   "keys": "SUPER + E",
+   "type": "exec",
+   "command": "uwsm app -- dolphin",
+   "flags": []
+  },
+  {
+   "category": "Apps",
+   "desc": "Terminal file manager (yazi)",
+   "keys": "SUPER + SHIFT + E",
+   "type": "exec",
+   "command": "uwsm app -- kitty --class yazi -e yazi",
+   "flags": []
+  },
+  {
+   "category": "Apps",
+   "desc": "Text editor",
+   "keys": "SUPER + T",
+   "type": "exec",
+   "command": "uwsm app -- gnome-text-editor --new-window",
+   "flags": []
+  },
+  {
+   "category": "Apps",
+   "desc": "Steam",
+   "keys": "SUPER + G",
+   "type": "exec",
+   "command": "uwsm app -- steam",
+   "flags": []
+  },
+  {
+   "category": "Apps",
+   "desc": "Heroic Games Launcher (Epic, GOG, Amazon)",
+   "keys": "SUPER + I",
+   "type": "exec",
+   "command": "uwsm app -- heroic",
+   "flags": []
+  },
+  {
+   "category": "Apps",
+   "desc": "Media player panel",
+   "keys": "SUPER + M",
+   "type": "exec",
+   "command": "~/.local/bin/panel media",
+   "flags": []
+  },
+  {
+   "category": "Apps",
+   "desc": "Calculator",
+   "keys": "SUPER + C",
+   "type": "exec",
+   "command": "uwsm app -- gnome-calculator",
+   "flags": []
+  },
+  {
+   "category": "Apps",
+   "desc": "Calculator",
+   "keys": "XF86Calculator",
+   "type": "exec",
+   "command": "uwsm app -- gnome-calculator",
+   "flags": []
+  },
+  {
+   "category": "Apps",
+   "desc": "Task manager (Mission Center)",
+   "keys": "CONTROL + SHIFT + Escape",
+   "type": "exec",
+   "command": "uwsm app -- missioncenter",
+   "flags": []
+  },
+  {
+   "category": "Apps",
+   "desc": "btop",
+   "keys": "SUPER + CONTROL + Escape",
+   "type": "exec",
+   "command": "uwsm app -- kitty --class btop -e btop",
+   "flags": []
+  },
+  {
+   "category": "Launchers",
+   "desc": "App launcher (search)",
+   "keys": "SUPER + Space",
+   "type": "exec",
+   "command": "pkill -x rofi || rofi -show drun",
+   "flags": []
+  },
+  {
+   "category": "Launchers",
+   "desc": "App grid (categories)",
+   "keys": "SUPER + Z",
+   "type": "exec",
+   "command": "~/.local/bin/launcher",
+   "flags": []
+  },
+  {
+   "category": "Launchers",
+   "desc": "Run command",
+   "keys": "SUPER + R",
+   "type": "exec",
+   "command": "pkill -x rofi || rofi -show run",
+   "flags": []
+  },
+  {
+   "category": "Launchers",
+   "desc": "Window switcher",
+   "keys": "SUPER + Tab",
+   "type": "exec",
+   "command": "pkill -x rofi || rofi -show window",
+   "flags": []
+  },
+  {
+   "category": "Launchers",
+   "desc": "Clipboard history",
+   "keys": "SUPER + V",
+   "type": "exec",
+   "command": "pkill -x rofi || ~/.local/bin/clipboard",
+   "flags": []
+  },
+  {
+   "category": "Launchers",
+   "desc": "Kill a process (search)",
+   "keys": "SUPER + CONTROL + K",
+   "type": "exec",
+   "command": "pkill -x rofi || ~/.local/bin/killproc",
+   "flags": []
+  },
+  {
+   "category": "Launchers",
+   "desc": "Emoji / symbols picker",
+   "keys": "SUPER + period",
+   "type": "exec",
+   "command": "pkill -x rofi || ~/.local/bin/emoji",
+   "flags": []
+  },
+  {
+   "category": "System",
+   "desc": "Keyboard shortcuts (view & edit)",
+   "keys": "SUPER + F1",
+   "type": "exec",
+   "command": "~/.local/bin/keybinds",
+   "flags": []
+  },
+  {
+   "category": "System",
+   "desc": "Keyboard shortcuts (view & edit)",
+   "keys": "SUPER + slash",
+   "type": "exec",
+   "command": "~/.local/bin/keybinds",
+   "flags": []
+  },
+  {
+   "category": "System",
+   "desc": "Wallpaper engine",
+   "keys": "SUPER + SHIFT + W",
+   "type": "exec",
+   "command": "~/.local/bin/wallpaper-engine",
+   "flags": []
+  },
+  {
+   "category": "System",
+   "desc": "Random wallpaper",
+   "keys": "SUPER + CONTROL + W",
+   "type": "exec",
+   "command": "~/.local/bin/wallpaper --random",
+   "flags": []
+  },
+  {
+   "category": "System",
+   "desc": "Notification center",
+   "keys": "SUPER + A",
+   "type": "exec",
+   "command": "swaync-client -t -sw",
+   "flags": []
+  },
+  {
+   "category": "System",
+   "desc": "Do not disturb",
+   "keys": "SUPER + SHIFT + A",
+   "type": "exec",
+   "command": "swaync-client -d -sw",
+   "flags": []
+  },
+  {
+   "category": "System",
+   "desc": "Power menu",
+   "keys": "SUPER + Escape",
+   "type": "exec",
+   "command": "pkill -x rofi || ~/.local/bin/powermenu",
+   "flags": []
+  },
+  {
+   "category": "System",
+   "desc": "Power menu",
+   "keys": "SUPER + ALT + C",
+   "type": "exec",
+   "command": "pkill -x rofi || ~/.local/bin/powermenu",
+   "flags": []
+  },
+  {
+   "category": "System",
+   "desc": "Lock screen",
+   "keys": "SUPER + ALT + L",
+   "type": "exec",
+   "command": "loginctl lock-session",
+   "flags": []
+  },
+  {
+   "category": "System",
+   "desc": "Hide / show bar",
+   "keys": "SUPER + SHIFT + B",
+   "type": "exec",
+   "command": "pkill -SIGUSR1 waybar",
+   "flags": []
+  },
+  {
+   "category": "System",
+   "desc": "Restart bar",
+   "keys": "SUPER + CONTROL + B",
+   "type": "exec",
+   "command": "~/.local/bin/bar-restart",
+   "flags": []
+  },
+  {
+   "category": "System",
+   "desc": "Bigger display scale",
+   "keys": "SUPER + CONTROL + equal",
+   "type": "exec",
+   "command": "~/.local/bin/display-scale up",
+   "flags": []
+  },
+  {
+   "category": "System",
+   "desc": "Smaller display scale",
+   "keys": "SUPER + CONTROL + minus",
+   "type": "exec",
+   "command": "~/.local/bin/display-scale down",
+   "flags": []
+  },
+  {
+   "category": "System",
+   "desc": "Color picker",
+   "keys": "SUPER + P",
+   "type": "exec",
+   "command": "hyprpicker -a -n",
+   "flags": []
+  },
+  {
+   "category": "System",
+   "desc": "Force-kill window (click it)",
+   "keys": "SUPER + CONTROL + Q",
+   "type": "exec",
+   "command": "hyprctl kill",
+   "flags": []
+  },
+  {
+   "category": "Screenshots",
+   "desc": "Region → file + clipboard",
+   "keys": "Print",
+   "type": "exec",
+   "command": "hyprshot -m region -o ~/Pictures/Screenshots",
+   "flags": []
+  },
+  {
+   "category": "Screenshots",
+   "desc": "Screen → file + clipboard",
+   "keys": "SHIFT + Print",
+   "type": "exec",
+   "command": "hyprshot -m output -m active -o ~/Pictures/Screenshots",
+   "flags": []
+  },
+  {
+   "category": "Screenshots",
+   "desc": "Window → file + clipboard",
+   "keys": "SUPER + Print",
+   "type": "exec",
+   "command": "hyprshot -m window -o ~/Pictures/Screenshots",
+   "flags": []
+  },
+  {
+   "category": "Screenshots",
+   "desc": "Region → annotate (swappy)",
+   "keys": "SUPER + SHIFT + S",
+   "type": "exec",
+   "command": "hyprshot -m region --raw | swappy -f -",
+   "flags": []
+  },
+  {
+   "category": "Windows",
+   "desc": "Close window",
+   "keys": "SUPER + Q",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.close()",
+   "flags": []
+  },
+  {
+   "category": "Windows",
+   "desc": "Fullscreen",
+   "keys": "SUPER + F",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.fullscreen()",
+   "flags": []
+  },
+  {
+   "category": "Windows",
+   "desc": "Maximize",
+   "keys": "SUPER + D",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.fullscreen({ mode = 1 })",
+   "flags": []
+  },
+  {
+   "category": "Windows",
+   "desc": "Toggle floating",
+   "keys": "SUPER + SHIFT + Space",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.float({ action = \"toggle\" })",
+   "flags": []
+  },
+  {
+   "category": "Windows",
+   "desc": "Toggle floating",
+   "keys": "SUPER + ALT + Space",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.float({ action = \"toggle\" })",
+   "flags": []
+  },
+  {
+   "category": "Windows",
+   "desc": "Center floating window",
+   "keys": "SUPER + SHIFT + C",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.center()",
+   "flags": []
+  },
+  {
+   "category": "Windows",
+   "desc": "Toggle split direction",
+   "keys": "SUPER + O",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.layout(\"togglesplit\")",
+   "flags": []
+  },
+  {
+   "category": "Windows",
+   "desc": "Pin window (all workspaces)",
+   "keys": "SUPER + Y",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.pin()",
+   "flags": []
+  },
+  {
+   "category": "Windows",
+   "desc": "Cycle windows",
+   "keys": "ALT + Tab",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.cycle_next()",
+   "flags": []
+  },
+  {
+   "category": "Focus & move",
+   "desc": "Focus left",
+   "keys": "SUPER + H",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.focus({ direction = \"left\" })",
+   "flags": []
+  },
+  {
+   "category": "Focus & move",
+   "desc": "Move window left",
+   "keys": "SUPER + SHIFT + H",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.move({ direction = \"l\" })",
+   "flags": []
+  },
+  {
+   "category": "Focus & move",
+   "desc": "Focus down",
+   "keys": "SUPER + J",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.focus({ direction = \"down\" })",
+   "flags": []
+  },
+  {
+   "category": "Focus & move",
+   "desc": "Move window down",
+   "keys": "SUPER + SHIFT + J",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.move({ direction = \"d\" })",
+   "flags": []
+  },
+  {
+   "category": "Focus & move",
+   "desc": "Focus up",
+   "keys": "SUPER + K",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.focus({ direction = \"up\" })",
+   "flags": []
+  },
+  {
+   "category": "Focus & move",
+   "desc": "Move window up",
+   "keys": "SUPER + SHIFT + K",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.move({ direction = \"u\" })",
+   "flags": []
+  },
+  {
+   "category": "Focus & move",
+   "desc": "Focus right",
+   "keys": "SUPER + L",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.focus({ direction = \"right\" })",
+   "flags": []
+  },
+  {
+   "category": "Focus & move",
+   "desc": "Move window right",
+   "keys": "SUPER + SHIFT + L",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.move({ direction = \"r\" })",
+   "flags": []
+  },
+  {
+   "category": "Focus & move",
+   "desc": "Focus left",
+   "keys": "SUPER + Left",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.focus({ direction = \"left\" })",
+   "flags": []
+  },
+  {
+   "category": "Focus & move",
+   "desc": "Move window left",
+   "keys": "SUPER + SHIFT + Left",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.move({ direction = \"l\" })",
+   "flags": []
+  },
+  {
+   "category": "Focus & move",
+   "desc": "Focus down",
+   "keys": "SUPER + Down",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.focus({ direction = \"down\" })",
+   "flags": []
+  },
+  {
+   "category": "Focus & move",
+   "desc": "Move window down",
+   "keys": "SUPER + SHIFT + Down",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.move({ direction = \"d\" })",
+   "flags": []
+  },
+  {
+   "category": "Focus & move",
+   "desc": "Focus up",
+   "keys": "SUPER + Up",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.focus({ direction = \"up\" })",
+   "flags": []
+  },
+  {
+   "category": "Focus & move",
+   "desc": "Move window up",
+   "keys": "SUPER + SHIFT + Up",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.move({ direction = \"u\" })",
+   "flags": []
+  },
+  {
+   "category": "Focus & move",
+   "desc": "Focus right",
+   "keys": "SUPER + Right",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.focus({ direction = \"right\" })",
+   "flags": []
+  },
+  {
+   "category": "Focus & move",
+   "desc": "Move window right",
+   "keys": "SUPER + SHIFT + Right",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.move({ direction = \"r\" })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Go to workspace 1",
+   "keys": "SUPER + 1",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.focus({ workspace = 1 })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Go to workspace 2",
+   "keys": "SUPER + 2",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.focus({ workspace = 2 })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Go to workspace 3",
+   "keys": "SUPER + 3",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.focus({ workspace = 3 })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Go to workspace 4",
+   "keys": "SUPER + 4",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.focus({ workspace = 4 })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Go to workspace 5",
+   "keys": "SUPER + 5",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.focus({ workspace = 5 })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Go to workspace 6",
+   "keys": "SUPER + 6",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.focus({ workspace = 6 })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Go to workspace 7",
+   "keys": "SUPER + 7",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.focus({ workspace = 7 })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Go to workspace 8",
+   "keys": "SUPER + 8",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.focus({ workspace = 8 })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Go to workspace 9",
+   "keys": "SUPER + 9",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.focus({ workspace = 9 })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Go to workspace 10",
+   "keys": "SUPER + 0",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.focus({ workspace = 10 })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Move window to workspace 1",
+   "keys": "SUPER + SHIFT + 1",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.move({ workspace = 1 })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Move window to workspace 2",
+   "keys": "SUPER + SHIFT + 2",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.move({ workspace = 2 })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Move window to workspace 3",
+   "keys": "SUPER + SHIFT + 3",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.move({ workspace = 3 })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Move window to workspace 4",
+   "keys": "SUPER + SHIFT + 4",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.move({ workspace = 4 })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Move window to workspace 5",
+   "keys": "SUPER + SHIFT + 5",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.move({ workspace = 5 })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Move window to workspace 6",
+   "keys": "SUPER + SHIFT + 6",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.move({ workspace = 6 })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Move window to workspace 7",
+   "keys": "SUPER + SHIFT + 7",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.move({ workspace = 7 })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Move window to workspace 8",
+   "keys": "SUPER + SHIFT + 8",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.move({ workspace = 8 })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Move window to workspace 9",
+   "keys": "SUPER + SHIFT + 9",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.move({ workspace = 9 })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Move window to workspace 10",
+   "keys": "SUPER + SHIFT + 0",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.move({ workspace = 10 })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Move window to workspace 1 (stay)",
+   "keys": "SUPER + ALT + 1",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.move({ workspace = 1, follow = false })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Move window to workspace 2 (stay)",
+   "keys": "SUPER + ALT + 2",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.move({ workspace = 2, follow = false })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Move window to workspace 3 (stay)",
+   "keys": "SUPER + ALT + 3",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.move({ workspace = 3, follow = false })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Move window to workspace 4 (stay)",
+   "keys": "SUPER + ALT + 4",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.move({ workspace = 4, follow = false })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Move window to workspace 5 (stay)",
+   "keys": "SUPER + ALT + 5",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.move({ workspace = 5, follow = false })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Move window to workspace 6 (stay)",
+   "keys": "SUPER + ALT + 6",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.move({ workspace = 6, follow = false })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Move window to workspace 7 (stay)",
+   "keys": "SUPER + ALT + 7",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.move({ workspace = 7, follow = false })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Move window to workspace 8 (stay)",
+   "keys": "SUPER + ALT + 8",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.move({ workspace = 8, follow = false })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Move window to workspace 9 (stay)",
+   "keys": "SUPER + ALT + 9",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.move({ workspace = 9, follow = false })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Move window to workspace 10 (stay)",
+   "keys": "SUPER + ALT + 0",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.move({ workspace = 10, follow = false })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Next workspace",
+   "keys": "SUPER + CONTROL + L",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.focus({ workspace = \"e+1\" })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Previous workspace",
+   "keys": "SUPER + CONTROL + H",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.focus({ workspace = \"e-1\" })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Next workspace",
+   "keys": "SUPER + CONTROL + Right",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.focus({ workspace = \"e+1\" })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Previous workspace",
+   "keys": "SUPER + CONTROL + Left",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.focus({ workspace = \"e-1\" })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "First empty workspace",
+   "keys": "SUPER + CONTROL + Down",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.focus({ workspace = \"emptym\" })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Next workspace",
+   "keys": "SUPER + mouse_down",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.focus({ workspace = \"e+1\" })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Previous workspace",
+   "keys": "SUPER + mouse_up",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.focus({ workspace = \"e-1\" })",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Toggle scratchpad",
+   "keys": "SUPER + S",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.workspace.toggle_special()",
+   "flags": []
+  },
+  {
+   "category": "Workspaces",
+   "desc": "Send window to scratchpad",
+   "keys": "SUPER + SHIFT + X",
+   "type": "dispatch",
+   "dispatch": "hl.dsp.window.move({ workspace = \"special\" })",
+   "flags": []
+  },
+  {
+   "category": "Media & hardware",
+   "desc": "Volume up",
+   "keys": "XF86AudioRaiseVolume",
+   "type": "exec",
+   "command": "~/.local/bin/volume up",
+   "flags": [
+    "locked",
+    "repeating"
+   ]
+  },
+  {
+   "category": "Media & hardware",
+   "desc": "Volume down",
+   "keys": "XF86AudioLowerVolume",
+   "type": "exec",
+   "command": "~/.local/bin/volume down",
+   "flags": [
+    "locked",
+    "repeating"
+   ]
+  },
+  {
+   "category": "Media & hardware",
+   "desc": "Mute",
+   "keys": "XF86AudioMute",
+   "type": "exec",
+   "command": "swayosd-client --output-volume mute-toggle",
+   "flags": [
+    "locked"
+   ]
+  },
+  {
+   "category": "Media & hardware",
+   "desc": "Mute microphone",
+   "keys": "XF86AudioMicMute",
+   "type": "exec",
+   "command": "swayosd-client --input-volume mute-toggle",
+   "flags": [
+    "locked"
+   ]
+  },
+  {
+   "category": "Media & hardware",
+   "desc": "Brightness up",
+   "keys": "XF86MonBrightnessUp",
+   "type": "exec",
+   "command": "swayosd-client --brightness raise",
+   "flags": [
+    "locked",
+    "repeating"
+   ]
+  },
+  {
+   "category": "Media & hardware",
+   "desc": "Brightness down",
+   "keys": "XF86MonBrightnessDown",
+   "type": "exec",
+   "command": "swayosd-client --brightness lower",
+   "flags": [
+    "locked",
+    "repeating"
+   ]
+  },
+  {
+   "category": "Media & hardware",
+   "desc": "Play / pause",
+   "keys": "XF86AudioPlay",
+   "type": "exec",
+   "command": "playerctl play-pause",
+   "flags": [
+    "locked"
+   ]
+  },
+  {
+   "category": "Media & hardware",
+   "desc": "Play / pause",
+   "keys": "XF86AudioPause",
+   "type": "exec",
+   "command": "playerctl play-pause",
+   "flags": [
+    "locked"
+   ]
+  },
+  {
+   "category": "Media & hardware",
+   "desc": "Next track",
+   "keys": "XF86AudioNext",
+   "type": "exec",
+   "command": "playerctl next",
+   "flags": [
+    "locked"
+   ]
+  },
+  {
+   "category": "Media & hardware",
+   "desc": "Previous track",
+   "keys": "XF86AudioPrev",
+   "type": "exec",
+   "command": "playerctl previous",
+   "flags": [
+    "locked"
+   ]
+  },
+  {
+   "category": "Media & hardware",
+   "desc": "Volume up",
+   "keys": "SUPER + F3",
+   "type": "exec",
+   "command": "~/.local/bin/volume up",
+   "flags": [
+    "locked",
+    "repeating"
+   ]
+  },
+  {
+   "category": "Media & hardware",
+   "desc": "Volume down",
+   "keys": "SUPER + F2",
+   "type": "exec",
+   "command": "~/.local/bin/volume down",
+   "flags": [
+    "locked",
+    "repeating"
+   ]
+  },
+  {
+   "category": "Media & hardware",
+   "desc": "Play / pause",
+   "keys": "SUPER + F5",
+   "type": "exec",
+   "command": "playerctl play-pause",
+   "flags": [
+    "locked"
+   ]
+  },
+  {
+   "category": "System",
+   "desc": "Appearance (themes, bar, workspaces)",
+   "keys": "SUPER + SHIFT + T",
+   "type": "exec",
+   "command": "~/.local/bin/appearance",
+   "flags": []
+  },
+  {
+   "category": "Launchers",
+   "desc": "Calendar panel",
+   "keys": "SUPER + ALT + K",
+   "type": "exec",
+   "command": "~/.local/bin/panel calendar",
+   "flags": []
+  },
+  {
+   "category": "Launchers",
+   "desc": "Bluetooth panel",
+   "keys": "SUPER + ALT + B",
+   "type": "exec",
+   "command": "~/.local/bin/panel bluetooth",
+   "flags": []
+  },
+  {
+   "category": "Launchers",
+   "desc": "Wi-Fi panel",
+   "keys": "SUPER + ALT + N",
+   "type": "exec",
+   "command": "~/.local/bin/panel network",
+   "flags": []
+  },
+  {
+   "category": "Launchers",
+   "desc": "System / task panel",
+   "keys": "SUPER + ALT + M",
+   "type": "exec",
+   "command": "~/.local/bin/panel system",
+   "flags": []
+  },
+  {
+   "category": "Launchers",
+   "desc": "Sound panel",
+   "keys": "SUPER + ALT + V",
+   "type": "exec",
+   "command": "~/.local/bin/panel audio",
+   "flags": []
+  },
+  {
+   "category": "Screenshots",
+   "desc": "Record screen (toggle)",
+   "keys": "SUPER + ALT + R",
+   "type": "exec",
+   "command": "~/.local/bin/recorder toggle",
+   "flags": []
+  },
+  {
+   "category": "Screenshots",
+   "desc": "Record region (toggle)",
+   "keys": "SUPER + SHIFT + R",
+   "type": "exec",
+   "command": "~/.local/bin/recorder toggle region",
+   "flags": []
+  },
+  {
+   "category": "System",
+   "desc": "Night light (toggle)",
+   "keys": "SUPER + SHIFT + N",
+   "type": "exec",
+   "command": "~/.local/bin/nightlight toggle",
+   "flags": []
+  },
+  {
+   "category": "Apps",
+   "desc": "Settings",
+   "keys": "SUPER + comma",
+   "type": "exec",
+   "command": "~/.local/bin/settings-app",
+   "flags": []
+  },
+  {
+   "category": "System",
+   "desc": "Gaming mode (max fans + turbo)",
+   "keys": "SUPER + SHIFT + G",
+   "type": "exec",
+   "command": "~/.local/bin/gaming-mode toggle",
+   "flags": []
+  },
+  {
+   "category": "Windows",
+   "desc": "Show minimized windows",
+   "keys": "SUPER + SHIFT + M",
+   "type": "exec",
+   "command": "~/.local/bin/minimize show",
+   "flags": []
+  }
+ ]
+}

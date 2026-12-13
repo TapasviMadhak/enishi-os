@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# Wallpaper backend (used by the Wallpaper Engine app, SUPER+SHIFT+W)
+#   wallpaper <file>      set image / gif / video as wallpaper and re-theme the desktop
+#   wallpaper --random    random wallpaper from the folder
+#   wallpaper --restore   re-apply last wallpaper (login)
+#   wallpaper --retheme   regenerate colors from the current wallpaper (after settings change)
+#   wallpaper --pick      quick rofi picker
+set -u
+CONF="$HOME/.config/wallpaper-engine/settings.json"
+CACHE="$HOME/.cache/wallpaper-engine"; mkdir -p "$CACHE"
+STATE="$HOME/.cache/wallpaper_path"
+LOCKBG="$HOME/.cache/current_wallpaper"
+cfg() { jq -r ".$1 // empty" "$CONF" 2>/dev/null; }
+FOLDER="$(cfg folder)"; FOLDER="${FOLDER/#\~/$HOME}"; FOLDER="${FOLDER:-$HOME/Pictures/Wallpapers}"
+SCHEME="$(cfg scheme)"; SCHEME="${SCHEME:-scheme-tonal-spot}"
+MODE="$(cfg mode)"; MODE="${MODE:-dark}"
+TRANS="$(cfg transition)"; TRANS="${TRANS:-grow}"
+VIDEO_RE='\.(mp4|webm|mkv|mov|avi|m4v)$'
+IMG_RE='\.(jpg|jpeg|png|webp|gif|bmp|avif)$'
+
+FIT="$(cfg fit)"; FIT="${FIT:-fill}"   # fill = fullscreen (crop to screen, default), fit = whole image + blurred edges, stretch
+
+# physical size of the largest monitor
+screen_size() { hyprctl monitors -j | jq -r 'max_by(.width*.height) | "\(.width)x\(.height)"'; }
+
+# image prepared for the screen according to $FIT (cached); prints the path to show
+prepare_img() {
+    local f="$1" size; size="$(screen_size)"; size="${size:-1920x1080}"
+    [ "$FIT" = "fill" ] && { echo "$f"; return; }
+    local W=${size%x*} H=${size#*x} dims w h
+    dims="$(magick identify -format '%w %h\n' "$f[0]" 2>/dev/null | head -1)"; read -r w h <<<"$dims"
+    [ -n "${w:-}" ] || { echo "$f"; return; }
+    # aspect within 3% of the screen: nothing worth fitting
+    if (( w * H * 100 / (h * W) >= 97 && w * H * 100 / (h * W) <= 103 )); then echo "$f"; return; fi
+    local out="$CACHE/fit/$(printf '%s' "$f$FIT$size" | md5sum | cut -c1-16).png"
+    if [ ! -f "$out" ]; then
+        mkdir -p "$CACHE/fit"
+        if [ "$FIT" = "stretch" ]; then
+            magick "$f[0]" -resize "${size}!" "$out"
+        else
+            magick "$f[0]" \( -clone 0 -resize "${size}^" -gravity center -extent "$size" -resize 6% -blur 0x4 -resize "${size}!" -modulate 80 \) \
+                   \( -clone 0 -resize "$size" \) -delete 0 -gravity center -compose over -composite "$out"
+        fi
+    fi
+    echo "$out"
+}
+
+is_video() { [[ "${1,,}" =~ $VIDEO_RE ]]; }
+list_walls() { find -L "$FOLDER" -maxdepth 2 -type f | grep -iE "$VIDEO_RE|$IMG_RE" | sort; }
+
+ensure_daemon() { pidof awww-daemon >/dev/null || { setsid -f awww-daemon >/dev/null 2>&1; sleep 0.7; }; }
+
+stop_video() { pkill -x mpvpaper 2>/dev/null; [ -f "${XDG_RUNTIME_DIR:-/tmp}/wvp.pid" ] && kill "$(cat "${XDG_RUNTIME_DIR:-/tmp}/wvp.pid")" 2>/dev/null; rm -f "${XDG_RUNTIME_DIR:-/tmp}"/mpvpaper-*.sock; }
+
+start_video() {
+    # mpvpaper's own --auto-pause never resumes on Hyprland, so pausing is done by
+    # wallpaper-video-pause (mpv IPC) instead. Layer "bottom" keeps the video above awww's image.
+    local pan=1.0; [ "$FIT" = "fill" ] || pan=0.0
+    local f="$1" opts="loop panscan=$pan hwdec=auto-safe keepaspect=yes background=color background-color=#000000"
+    [ "$(cfg video_audio)" = "true" ] || opts="no-audio $opts"
+    stop_video
+    local i=0
+    for mon in $(hyprctl monitors -j | jq -r '.[].name'); do
+        setsid -f mpvpaper -l bottom -o "$opts input-ipc-server=${XDG_RUNTIME_DIR:-/tmp}/mpvpaper-$i.sock" "$mon" "$f" >/dev/null 2>&1
+        i=$((i+1))
+    done
+    [ "$(cfg pause_when_covered)" = "false" ] || setsid -f "$HOME/.local/bin/wallpaper-video-pause" >/dev/null 2>&1
+}
+
+# image used for colors + lock screen
+theme_source() {
+    local f="$1"
+    if is_video "$f"; then
+        ffmpegthumbnailer -i "$f" -o "$CACHE/frame.png" -s 0 -t 15% -q 8 >/dev/null 2>&1
+        echo "$CACHE/frame.png"
+    elif [[ "${f,,}" == *.gif ]]; then
+        magick "$f[0]" "$CACHE/frame.png" 2>/dev/null; echo "$CACHE/frame.png"
+    else
+        echo "$f"
+    fi
+}
+
+apply_theme() {
+    local src; src="$(theme_source "$1")"
+    local lock; is_video "$1" && lock="$src" || lock="$(prepare_img "$1")"
+    magick "$lock" -resize 1920x1080^ -gravity center -extent 1920x1080 "png:$LOCKBG" 2>/dev/null & local mpid=$!
+    "$HOME/.local/bin/desktopctl" colors "$src"     # dynamic theme: colors from image; static theme: keeps palette
+    wait "$mpid"
+}
+
+set_wall() {
+    local f; f="$(realpath "$1" 2>/dev/null)"
+    [ -f "$f" ] || { notify-send "Wallpaper" "Not found: $1"; exit 1; }
+    ensure_daemon
+    if is_video "$f"; then
+        awww img "$(theme_source "$f")" --transition-type fade >/dev/null 2>&1   # fallback under the video
+        start_video "$f"
+    else
+        stop_video
+        awww img "$(prepare_img "$f")" --resize crop --transition-type "$TRANS" --transition-duration 1.2 --transition-fps 60
+    fi
+    echo "$f" > "$STATE"
+    apply_theme "$f"
+}
+
+case "${1:-}" in
+    --restore)
+        ensure_daemon
+        f="$(cat "$STATE" 2>/dev/null)"
+        [ -f "${f:-}" ] || f="$(list_walls | head -n1)"
+        [ -n "$f" ] || exit 0
+        echo "$f" > "$STATE"
+        if is_video "$f"; then awww img "$(theme_source "$f")" --transition-type none; start_video "$f"
+        else awww img "$(prepare_img "$f")" --resize crop --transition-type none; fi
+        [ -f "$HOME/.config/hypr/config/colors.lua" ] && [ -f "$LOCKBG" ] || apply_theme "$f"
+        ;;
+    --random)
+        cur="$(cat "$STATE" 2>/dev/null)"
+        f="$(list_walls | grep -vxF "${cur:-/nonexistent}" | shuf -n1)"
+        [ -n "$f" ] && set_wall "$f"
+        ;;
+    --refit)   # fit setting changed: re-show the current wallpaper
+        f="$(cat "$STATE" 2>/dev/null)"; [ -f "${f:-}" ] || exit 0
+        if is_video "$f"; then start_video "$f"; else ensure_daemon; awww img "$(prepare_img "$f")" --resize crop --transition-type fade; fi
+        ;;
+    --retheme)
+        f="$(cat "$STATE" 2>/dev/null)"; [ -f "${f:-}" ] && apply_theme "$f"
+        ;;
+    --pick)
+        choice=$(list_walls | while read -r f; do printf '%s\0icon\x1f%s\n' "$(basename "$f")" "$f"; done |
+            rofi -dmenu -i -p "Wallpaper" -show-icons \
+                 -theme-str 'window{width:900px;} listview{columns:4; lines:3;} element{orientation:vertical; padding:8px;} element-icon{size:180px;} element-text{horizontal-align:0.5;}' -format i)
+        [ -n "$choice" ] && set_wall "$(list_walls | sed -n "$((choice+1))p")"
+        ;;
+    "") exec "$HOME/.local/bin/wallpaper-engine" ;;
+    *) set_wall "$1" ;;
+esac

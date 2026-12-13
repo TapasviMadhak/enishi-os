@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""Pause the mpvpaper video wallpaper while a fullscreen window covers it; resume afterwards."""
+import glob, json, os, socket, subprocess
+RUN = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
+SIG = os.environ["HYPRLAND_INSTANCE_SIGNATURE"]
+
+def hj(*a):
+    return json.loads(subprocess.run(["hyprctl", *a, "-j"], capture_output=True, text=True).stdout)
+
+def covered():
+    """True when any window is open on a visible workspace: the wallpaper is then (mostly) hidden,
+    and animating it would make the compositor redraw + re-blur the whole screen 30x a second."""
+    if os.path.exists(os.path.expanduser("~/.cache/desktop-studio/gaming")):
+        return True   # Gaming mode: never animate
+    try:
+        visible = {m["activeWorkspace"]["id"] for m in hj("monitors")}
+        return any(c["workspace"]["id"] in visible and c.get("mapped", True) and not c.get("hidden")
+                   for c in hj("clients"))
+    except Exception:
+        return False
+
+def set_pause(p):
+    for sock in glob.glob(os.path.join(RUN, "mpvpaper-*.sock")):
+        try:
+            s = socket.socket(socket.AF_UNIX); s.settimeout(0.5); s.connect(sock)
+            s.sendall((json.dumps({"command": ["set_property", "pause", p]}) + "\n").encode()); s.close()
+        except OSError:
+            pass
+
+open(os.path.join(RUN, "wvp.pid"), "w").write(str(os.getpid()))
+ev = socket.socket(socket.AF_UNIX); ev.connect(os.path.join(RUN, "hypr", SIG, ".socket2.sock"))
+ev.settimeout(2.0)   # also re-check every 2 s, so a restarted video is caught too
+while True:
+    set_pause(covered())
+    try:
+        data = ev.recv(65536)
+        if not data:
+            break
+    except socket.timeout:
+        pass

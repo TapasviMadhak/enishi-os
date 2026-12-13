@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Keyboard Shortcuts
+Comment=View and edit Hyprland keyboard shortcuts
+Exec=~/.local/bin/keybinds
+Icon=preferences-desktop-keyboard-shortcuts
+Terminal=false
+Type=Application
+Categories=Settings;
+StartupWMClass=dev.local.Keybinds

@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+# Waybar weather (wttr.in, location from IP). Cached 30 min so offline/slow nets don't break the bar.
+import json, os, time, urllib.request
+CACHE = os.path.expanduser("~/.cache/desktop-studio/weather.json")
+ICONS = [("thunder", 0xF0593), ("snow", 0xF0F36), ("sleet", 0xF0F36), ("rain", 0xF0597), ("drizzle", 0xF0597),
+         ("shower", 0xF0597), ("fog", 0xF0591), ("mist", 0xF0591), ("haze", 0xF0591), ("overcast", 0xF0590),
+         ("cloud", 0xF0595), ("sun", 0xF0599), ("clear", 0xF0599)]
+def icon(desc, night=False):
+    d = desc.lower()
+    for k, cp in ICONS:
+        if k in d:
+            if night and cp == 0xF0599: return chr(0xF0594)
+            return chr(cp)
+    return chr(0xF0590)
+data = None
+try:
+    if os.path.exists(CACHE) and time.time() - os.path.getmtime(CACHE) < 1700:
+        data = json.load(open(CACHE))
+    else:
+        req = urllib.request.Request("https://wttr.in/?format=j1", headers={"User-Agent": "curl/8"})
+        data = json.load(urllib.request.urlopen(req, timeout=8))
+        os.makedirs(os.path.dirname(CACHE), exist_ok=True)
+        json.dump(data, open(CACHE, "w"))
+except Exception:
+    try: data = json.load(open(CACHE))
+    except Exception: pass
+if not data:
+    print(json.dumps({"text": "", "tooltip": "Weather unavailable"})); raise SystemExit
+cur = data["current_condition"][0]
+area = data.get("nearest_area", [{}])[0]
+city = area.get("areaName", [{"value": ""}])[0]["value"]
+desc = cur["weatherDesc"][0]["value"]
+hour = time.localtime().tm_hour
+tip = [f"<b>{city}</b> — {desc}", f"{cur['temp_C']}°C, feels like {cur['FeelsLikeC']}°C",
+       f"Humidity {cur['humidity']}% · Wind {cur['windspeedKmph']} km/h", ""]
+for day in data.get("weather", [])[:3]:
+    d = time.strftime("%a %d", time.strptime(day["date"], "%Y-%m-%d"))
+    dd = day["hourly"][4]["weatherDesc"][0]["value"]
+    tip.append(f"{d}   {icon(dd)}  {day['mintempC']}° / {day['maxtempC']}°  {dd}")
+print(json.dumps(ensure_ascii=False, obj={"text": f"{icon(desc, hour < 6 or hour >= 19)} {cur['temp_C']}°", "tooltip": "\n".join(tip)}))

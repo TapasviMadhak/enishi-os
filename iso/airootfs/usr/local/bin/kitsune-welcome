@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Kitsune OS live session: welcome window with the Install button."""
+import os
+import subprocess
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gtk  # noqa: E402
+
+CSS = b"""
+.hero { font-size: 30px; font-weight: 800; }
+.sub { font-size: 14px; opacity: .8; }
+.install { padding: 12px 28px; font-size: 16px; font-weight: 700; border-radius: 14px;
+           background: linear-gradient(135deg, #FFB347, #FF5E3A); color: #1A0E1F; }
+.tip { font-size: 12px; opacity: .7; }
+"""
+
+
+def online():
+    return subprocess.run(["nm-online", "-q", "-t", "2"]).returncode == 0
+
+
+class Win(Adw.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title="Welcome to Kitsune OS", default_width=640, default_height=560)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_top=28, margin_bottom=24,
+                      margin_start=36, margin_end=36, valign=Gtk.Align.CENTER)
+        logo = Gtk.Image.new_from_file("/usr/share/icons/hicolor/scalable/apps/kitsune.svg")
+        logo.set_pixel_size(112)
+        box.append(logo)
+        t = Gtk.Label(label="Welcome to Kitsune OS")
+        t.add_css_class("hero")
+        box.append(t)
+        s = Gtk.Label(label="CachyOS speed, a hand-made Hyprland desktop and one-key Gaming mode.\n"
+                            "You're running it live from the USB: nothing on this PC has changed.",
+                      justify=Gtk.Justification.CENTER, wrap=True)
+        s.add_css_class("sub")
+        box.append(s)
+
+        self.net = Adw.ActionRow(title="Internet", subtitle="Checking…")
+        wifi = Gtk.Button(label="Wi-Fi…", valign=Gtk.Align.CENTER)
+        wifi.connect("clicked", lambda *_: subprocess.Popen(["nm-connection-editor"]))
+        self.net.add_suffix(wifi)
+        lst = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+        lst.add_css_class("boxed-list")
+        lst.append(self.net)
+        keys = Adw.ActionRow(title="Try the desktop",
+                             subtitle="SUPER+Z apps · SUPER+Enter terminal · SUPER+F1 all shortcuts · SUPER+SHIFT+G Gaming mode")
+        lst.append(keys)
+        box.append(lst)
+
+        btn = Gtk.Button(label="Install Kitsune OS", halign=Gtk.Align.CENTER)
+        btn.add_css_class("install")
+        btn.connect("clicked", self.install)
+        box.append(btn)
+        tip = Gtk.Label(label="The installer downloads the newest packages, so it needs internet. "
+                              "Installing next to Windows? Pick the free space you made (or the one hop made).",
+                        wrap=True, justify=Gtk.Justification.CENTER)
+        tip.add_css_class("tip")
+        box.append(tip)
+        self.set_content(box)
+        self.check_net()
+
+    def check_net(self):
+        ok = online()
+        self.net.set_subtitle("Connected ✓" if ok else "Not connected: plug in a cable or pick a Wi-Fi network")
+        from gi.repository import GLib
+        GLib.timeout_add_seconds(4, lambda: (self.check_net(), False)[1])
+
+    def install(self, *_):
+        subprocess.Popen(["kitty", "--class", "kitsune-install", "-e", "/usr/local/bin/calamares-online.sh"],
+                         start_new_session=True)
+        self.close()
+
+
+def main():
+    app = Adw.Application(application_id="os.kitsune.Welcome")
+    app.connect("activate", lambda a: (Gtk.StyleContext.add_provider_for_display(
+        __import__("gi.repository.Gdk", fromlist=["Gdk"]).Display.get_default(), css(), 800), Win(a).present()))
+    app.run()
+
+
+def css():
+    p = Gtk.CssProvider()
+    p.load_from_data(CSS)
+    return p
+
+
+if __name__ == "__main__":
+    os.environ.pop("LD_PRELOAD", None)
+    main()

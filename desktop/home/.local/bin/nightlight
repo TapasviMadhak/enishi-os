@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Night light (hyprsunset). nightlight toggle|status
+on() { pgrep -x hyprsunset >/dev/null; }
+T=$(jq -r '.display.nightlight_temp // 4300' "$HOME/.config/desktop-studio/settings.json" 2>/dev/null); T=${T:-4300}
+case "$1" in
+  toggle) if on; then pkill -x hyprsunset; else setsid -f hyprsunset -t "$T" >/dev/null 2>&1; fi
+          sleep 0.3; pkill -RTMIN+9 waybar ;;
+  *) if on; then printf '{"text":"%s","class":"on","tooltip":"Night light ON (%sK)"}\n' $'\U000F0594' "$T"
+     else printf '{"text":"%s","class":"off","tooltip":"Night light off"}\n' $'\U000F0599'; fi ;;
+esac

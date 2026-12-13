@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# kitsune-setup — put the Kitsune OS desktop on a CachyOS system.
+#
+#   kitsune-setup system [--src DIR]      (root) system files, /etc/skel, services, branding
+#   kitsune-setup user [NAME] [--src DIR] copy the desktop into a user's home (replaced files are backed up)
+#   kitsune-setup all [--src DIR]         (root) system + every existing user (uid 1000-59999)
+#
+# DIR is the folder holding home/, system/ and wallpapers/: the repo's desktop/ folder, or
+# /usr/share/kitsune on an installed system (the default).
+set -euo pipefail
+
+SRC=/usr/share/kitsune
+CMD=${1:-}; shift || true
+NAME=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --src) SRC=$(realpath "$2"); shift 2 ;;
+        -*) echo "unknown option $1" >&2; exit 1 ;;
+        *) NAME=$1; shift ;;
+    esac
+done
+[ -d "$SRC/home" ] && [ -d "$SRC/system" ] || { echo "kitsune-setup: no desktop files in $SRC" >&2; exit 1; }
+say() { printf '\033[38;2;255;138;61m🦊 %s\033[0m\n' "$*"; }
+need_root() { [ "$(id -u)" = 0 ] || { echo "kitsune-setup $CMD must run as root (sudo)" >&2; exit 1; }; }
+
+system_setup() {
+    need_root
+    say "Installing system files"
+    cp -r "$SRC/system/." /
+    chown root:root /usr/local/bin/desktop-admin /etc/sudoers.d/50-desktop-admin
+    chmod 755 /usr/local/bin/desktop-admin /usr/lib/systemd/system-sleep/desktop-admin
+    chmod 440 /etc/sudoers.d/50-desktop-admin
+    visudo -cf /etc/sudoers.d/50-desktop-admin >/dev/null
+
+    # keep a copy of the desktop for new users and for re-running this script
+    if [ "$SRC" != /usr/share/kitsune ]; then
+        rm -rf /usr/share/kitsune
+        mkdir -p /usr/share/kitsune
+        cp -r "$SRC/home" "$SRC/system" "$SRC/wallpapers" /usr/share/kitsune/
+        [ -f "$SRC/packages.txt" ] && cp "$SRC/packages.txt" /usr/share/kitsune/
+        install -Dm755 "$SRC/kitsune-setup" /usr/bin/kitsune-setup
+    fi
+
+    printf 'Kitsune OS %s (based on CachyOS)\nhttps://github.com/TapasviMadhak/kitsune-os\n' "$(date +%Y.%m.%d)" > /etc/kitsune-release
+
+    say "New users get the Kitsune desktop (/etc/skel)"
+    cp -r "$SRC/home/." /etc/skel/
+
+    say "Services"
+    systemctl enable desktop-admin-restore.service power-profiles-daemon.service bluetooth.service 2>/dev/null || true
+    gtk-update-icon-cache -q -t /usr/share/icons/hicolor 2>/dev/null || true
+
+    # the fish shell for new users, if it is installed
+    if [ -x /usr/bin/fish ] && [ -f /etc/default/useradd ]; then
+        sed -i 's|^SHELL=.*|SHELL=/usr/bin/fish|' /etc/default/useradd
+    fi
+}
+
+user_setup() {
+    local user=${1:-${SUDO_USER:-$(id -un)}} home group stamp backup rel
+    home=$(getent passwd "$user" | cut -d: -f6)
+    group=$(id -gn "$user")
+    [ -n "$home" ] && [ -d "$home" ] || { echo "no home folder for $user" >&2; exit 1; }
+    if [ "$(id -u)" != 0 ] && [ "$user" != "$(id -un)" ]; then need_root; fi
+    stamp=$(date +%Y%m%d-%H%M%S)
+    backup="$home/.kitsune-backup-$stamp"
+    say "Desktop for $user (old files → ${backup/#$home/~})"
+    # back up whatever Kitsune is about to replace
+    while IFS= read -r -d '' f; do
+        rel=${f#"$SRC/home/"}
+        if [ -e "$home/$rel" ] && ! cmp -s "$f" "$home/$rel"; then
+            mkdir -p "$backup/$(dirname "$rel")"
+            cp -a "$home/$rel" "$backup/$rel"
+        fi
+    done < <(find "$SRC/home" -type f -print0)
+    cp -r "$SRC/home/." "$home/"
+    [ "$(id -u)" = 0 ] && chown -R "$user:$group" "$home/.config" "$home/.local"
+    [ -d "$backup" ] && [ "$(id -u)" = 0 ] && chown -R "$user:$group" "$backup"
+    rm -f "$home/.local/state/kitsune/firstrun-done"      # adapt to this PC at the next login
+    if [ "$(getent passwd "$user" | cut -d: -f7)" != /usr/bin/fish ] && [ -x /usr/bin/fish ] && [ "$(id -u)" = 0 ]; then
+        chsh -s /usr/bin/fish "$user" >/dev/null || true
+    fi
+}
+
+case "$CMD" in
+    system) system_setup ;;
+    user) user_setup "$NAME" ;;
+    all)
+        system_setup
+        getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 && $6 ~ /^\/home\// {print $1}' | while read -r u; do user_setup "$u"; done ;;
+    *) sed -n '2,9p' "$0"; exit 1 ;;
+esac

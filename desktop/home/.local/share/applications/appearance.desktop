@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Appearance
+Comment=Color themes, bar styles and workspace numbers
+Exec=~/.local/bin/appearance
+Icon=preferences-desktop-theme
+Terminal=false
+Type=Application
+Categories=Settings;
+StartupWMClass=dev.local.Appearance

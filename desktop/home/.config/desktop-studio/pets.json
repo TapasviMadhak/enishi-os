@@ -1,0 +1,10 @@
+{
+  "enabled": true,
+  "size": 0.7,
+  "move": "roam",
+  "pets": {
+    "coco": {"on": true, "name": "Coco"},
+    "mochi": {"on": false, "name": "Mochi"},
+    "yuzu": {"on": false, "name": "Yuzu"}
+  }
+}

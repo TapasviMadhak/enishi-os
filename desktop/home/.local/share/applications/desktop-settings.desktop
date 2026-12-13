@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Settings
+GenericName=System Settings
+Comment=Power, sleep, gaming mode, display, sound, input and more
+Exec=~/.local/bin/settings-app
+Icon=preferences-system
+Categories=Settings;DesktopSettings;
+Keywords=power;battery;sleep;gaming;fan;performance;display;sound;touchpad;

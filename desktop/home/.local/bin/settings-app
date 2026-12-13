@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Settings (SUPER+comma).  settings-app [performance|power|display|sound|input|network|notifications|appearance|about]
+exec python3 "$HOME/.local/share/desktop-studio/settings.py" "$@"

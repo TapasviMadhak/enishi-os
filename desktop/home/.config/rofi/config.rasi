@@ -1,0 +1,85 @@
+configuration {
+    modi: "drun,run,window,filebrowser";
+    show-icons: true;
+    icon-theme: "Papirus-Dark";
+    terminal: "kitty";
+    drun-display-format: "{name}";
+    display-drun: "  Apps";
+    display-run: "  Run";
+    display-window: "  Windows";
+    display-filebrowser: "  Files";
+    window-format: "{w} · {c} · {t}";
+    hover-select: true;
+    me-select-entry: "MouseSecondary";
+    me-accept-entry: "MousePrimary";
+    kb-cancel: "Escape,Control+g,Control+bracketleft";
+    sort: true;
+    sorting-method: "fzf";
+    matching: "fuzzy";
+}
+
+@import "colors.rasi"
+
+* {
+    font: "GeistMono Nerd Font 10";
+    background-color: transparent;
+    text-color: @on-surface;
+}
+
+window {
+    width: 520px;
+    border: 1px;
+    border-color: @outline;
+    border-radius: 20px;
+    background-color: @surface;
+    padding: 14px;
+}
+
+mainbox { spacing: 12px; children: [ "inputbar", "mode-switcher", "listview" ]; }
+
+inputbar {
+    background-color: @surface-container;
+    border-radius: 14px;
+    padding: 10px 14px;
+    spacing: 10px;
+    children: [ "prompt", "entry" ];
+}
+prompt { text-color: @primary; }
+entry  { placeholder: "Search..."; placeholder-color: @on-surface-variant; cursor: text; }
+
+mode-switcher { spacing: 8px; }
+button {
+    padding: 6px;
+    border-radius: 12px;
+    background-color: @surface-container;
+    text-color: @on-surface-variant;
+    cursor: pointer;
+}
+button selected { background-color: @primary; text-color: @on-primary; }
+
+listview {
+    lines: 8;
+    columns: 1;
+    spacing: 4px;
+    fixed-height: true;
+    scrollbar: false;
+}
+element {
+    padding: 8px 12px;
+    border-radius: 12px;
+    spacing: 12px;
+    cursor: pointer;
+}
+element normal.normal, element alternate.normal, element normal.active, element alternate.active {
+    background-color: transparent;
+    text-color: @on-surface;
+}
+element normal.urgent, element alternate.urgent { background-color: transparent; text-color: @error; }
+element selected.normal {
+    background-color: @primary-container;
+    text-color: @on-primary-container;
+}
+element-icon { size: 22px; cursor: inherit; }
+element-text { vertical-align: 0.5; cursor: inherit; text-color: inherit; highlight: bold; }
+message { background-color: @surface-container; border-radius: 12px; padding: 8px; }
+textbox { text-color: @on-surface; }

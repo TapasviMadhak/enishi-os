@@ -1,0 +1,11 @@
+{
+  "folder": "~/Pictures/Wallpapers",
+  "scheme": "scheme-tonal-spot",
+  "mode": "dark",
+  "transition": "grow",
+  "slideshow": false,
+  "interval_minutes": 30,
+  "video_audio": false,
+  "pause_when_covered": true,
+  "fit": "fill"
+}

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Search running processes by name and end them — no PIDs to type.
+# Enter = end gracefully (SIGTERM) · Alt+Enter = force kill (SIGKILL) · Alt+A = end ALL processes with that name
+list=$(ps -u "$USER" -o pid=,rss=,pcpu=,comm= --sort=-rss | awk -v me=$$ '$1!=me && $4!="ps" && $4!="awk" && $4!="rofi" && $4!="killproc" {
+    printf "%-22s  %6.0f MB  %5.1f%% CPU  ·  pid %s\n", $4, $2/1024, $3, $1 }')
+sel=$(echo "$list" | rofi -dmenu -i -p "End task" \
+      -mesg "Enter: end task · Alt+Enter: force kill · Alt+A: end all with this name · sorted by memory" \
+      -kb-custom-1 "Alt+Return" -kb-custom-2 "Alt+a" -theme-str 'window{width:720px;} listview{lines:14;}')
+code=$?
+[ -z "$sel" ] && exit 0
+pid=$(grep -oP 'pid \K[0-9]+' <<<"$sel"); name=$(awk '{print $1}' <<<"$sel")
+case $code in
+    0)  kill -TERM "$pid" && notify-send -i process-stop "Task ended" "$name (pid $pid)" ;;
+    10) kill -KILL "$pid" && notify-send -i process-stop "Task force-killed" "$name (pid $pid)" ;;
+    11) pkill -TERM -x -u "$USER" "$name" && notify-send -i process-stop "All ended" "$name" ;;
+esac

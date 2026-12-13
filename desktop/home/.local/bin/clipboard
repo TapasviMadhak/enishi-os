@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Clipboard history (cliphist). Enter = copy, Alt+Delete = wipe history
+choice=$(cliphist list | rofi -dmenu -i -p "Clipboard" -display-columns 2 -kb-custom-1 "Alt+Delete" -mesg "Enter: copy · Alt+Del: clear history")
+code=$?
+[ $code -eq 10 ] && { cliphist wipe; notify-send "Clipboard" "History cleared"; exit; }
+[ -n "$choice" ] && cliphist decode <<<"$choice" | wl-copy

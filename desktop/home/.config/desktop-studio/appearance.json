@@ -1,0 +1,14 @@
+{
+  "theme": "sumi",
+  "bar": "pills",
+  "workspaces": "kanji",
+  "workspace_count": 5,
+  "hidden_modules": [
+    "custom/nightlight",
+    "custom/recorder",
+    "custom/updates"
+  ],
+  "font": "geist",
+  "ui_font": "cantarell",
+  "term_font": "geist"
+}

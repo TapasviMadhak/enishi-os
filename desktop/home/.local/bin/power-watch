@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Battery watcher (systemd user service power-watch): low-battery warnings, the critical action,
+and leaving Gaming mode when the charger is unplugged. Settings: Settings → Power and battery."""
+import json, os, subprocess, time
+HOME = os.path.expanduser("~")
+import glob
+PS = "/sys/class/power_supply/"
+
+
+def _type(p):
+    try: return open(p + "/type").read().strip()
+    except OSError: return ""
+
+
+BATS = [p + "/" for p in sorted(glob.glob(PS + "*")) if _type(p) == "Battery" and os.path.exists(p + "/capacity")]
+B = BATS[0] if BATS else None
+ADAPTERS = [p + "/online" for p in sorted(glob.glob(PS + "*")) if _type(p) in ("Mains", "USB", "USB_C", "USB_PD")]
+
+
+def ac_online():
+    vals = [read(a) for a in ADAPTERS]
+    return "1" if not vals or "1" in vals else "0"
+
+def read(p, d=""):
+    try: return open(p).read().strip()
+    except OSError: return d
+
+def conf():
+    try: p = json.load(open(f"{HOME}/.config/desktop-studio/settings.json")).get("power", {})
+    except Exception: p = {}
+    return {"warn": 20, "critical": 8, "critical_action": "suspend", "leave_gaming_on_battery": True, **p}
+
+def notify(*a): subprocess.run(["notify-send", *a])
+
+warned = crit = False
+if B is None:          # desktop PC: nothing to watch
+    raise SystemExit(0)
+last_ac = ac_online()
+while True:
+    c, ac = conf(), ac_online()
+    cap = int(read(B + "capacity", "100") or 100)
+    if ac != last_ac:
+        if ac == "0" and c["leave_gaming_on_battery"] and os.path.exists(f"{HOME}/.cache/desktop-studio/gaming"):
+            subprocess.run([f"{HOME}/.local/bin/gaming-mode", "off"])
+            notify("-i", "battery", "Charger unplugged", "Left Gaming mode to save battery.")
+        last_ac = ac
+    if ac == "1":
+        warned = crit = False
+    else:
+        if cap <= c["critical"] and not crit:
+            crit = True
+            act = c["critical_action"]
+            notify("-u", "critical", "-i", "battery-empty", f"Battery critical: {cap}%",
+                   {"suspend": "Going to sleep in 60 seconds. Plug in now!", "poweroff": "Shutting down in 60 seconds. Plug in now!"}.get(act, "Plug in now!"))
+            if act in ("suspend", "poweroff"):
+                time.sleep(60)
+                if ac_online() == "0":
+                    subprocess.run(["systemctl", act])
+        elif cap <= c["warn"] and not warned:
+            warned = True
+            notify("-u", "critical", "-i", "battery-caution", f"Battery low: {cap}%", "Plug in the charger soon.")
+    time.sleep(15)

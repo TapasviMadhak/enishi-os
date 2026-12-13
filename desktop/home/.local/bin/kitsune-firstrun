@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# kitsune-firstrun — one-time setup for each new Kitsune OS user (started from Hyprland autostart).
+# Adapts the desktop to THIS computer: screen scale, NVIDIA game offload, GameMode hook, default
+# wallpaper and colors, bar, sleep timers, battery watcher. Safe to re-run: kitsune-firstrun --force
+set -u
+STATE="$HOME/.local/state/kitsune"
+DONE="$STATE/firstrun-done"
+[ "${1:-}" = --force ] && rm -f "$DONE"
+[ -f "$DONE" ] && exit 0
+mkdir -p "$STATE"
+exec >"$STATE/firstrun.log" 2>&1
+set -x
+BIN="$HOME/.local/bin"
+HYPR="$HOME/.config/hypr"
+
+# ---------------------------------------------------------------- folders + wallpapers
+xdg-user-dirs-update 2>/dev/null || true
+WALL="$HOME/Pictures/Wallpapers"
+mkdir -p "$WALL" "$HOME/Pictures/Screenshots" "$HOME/Videos/Recordings"
+for src in /usr/share/kitsune/wallpapers/* /usr/share/wallpapers/cachyos-wallpapers/*.{png,jpg}; do
+    [ -f "$src" ] || continue
+    base=$(basename "$src"); case "$src" in */cachyos-wallpapers/*) base="cachyos-$base" ;; esac
+    [ -e "$WALL/$base" ] || ln -s "$src" "$WALL/$base"
+done
+
+# ---------------------------------------------------------------- screen: main monitor + scale
+for _ in $(seq 1 20); do hyprctl monitors -j >/dev/null 2>&1 && break; sleep 0.5; done
+mon=$(hyprctl monitors -j 2>/dev/null | jq -r '([.[] | select(.name | test("^(eDP|LVDS|DSI)"))] + .)[0] // empty')
+if [ -n "$mon" ]; then
+    name=$(jq -r .name <<<"$mon"); w=$(jq -r .width <<<"$mon"); h=$(jq -r .height <<<"$mon")
+    internal=0; [[ "$name" =~ ^(eDP|LVDS|DSI) ]] && internal=1
+    # laptop panels are small, so they get more scaling than a desk monitor of the same resolution
+    if   (( h >= 2000 )); then scale=$([ $internal = 1 ] && echo 2.0 || echo 1.5)
+    elif (( h >= 1440 )); then scale=$([ $internal = 1 ] && echo 1.5 || echo 1.25)
+    elif (( h >= 1080 )); then scale=$([ $internal = 1 ] && echo 1.25 || echo 1.0)
+    else scale=1.0; fi
+    sed -i "s/^SCALE = .*/SCALE = $scale/" "$HYPR/config/monitors.lua"
+    sed -i "s/^PRIMARY_MONITOR = .*/PRIMARY_MONITOR = \"$name\"/" "$HYPR/config/variables.lua"
+fi
+
+# ---------------------------------------------------------------- GPUs: NVIDIA offload only on hybrid laptops
+gpus=$(for d in /sys/bus/pci/devices/*; do [[ "$(cat "$d/class")" == 0x03* ]] && cat "$d/vendor"; done 2>/dev/null | sort -u)
+APPS="$HOME/.local/share/applications"; mkdir -p "$APPS"
+if grep -q 0x10de <<<"$gpus" && [ "$(wc -l <<<"$gpus")" -ge 2 ]; then
+    # Vulkan/Proton games on the NVIDIA GPU, launcher windows stay on the power-saving iGPU
+    for id in steam com.heroicgameslauncher.hgl io.github.Faugus.faugus-launcher net.lutris.Lutris; do
+        sys=/usr/share/applications/$id.desktop
+        [ -f "$sys" ] || continue
+        sed -E 's#^Exec=(env )?#Exec=env __NV_PRIME_RENDER_OFFLOAD=1 __VK_LAYER_NV_optimus=NVIDIA_only __GLX_VENDOR_LIBRARY_NAME=nvidia #' "$sys" > "$APPS/$id.desktop"
+    done
+    echo hybrid-nvidia > "$STATE/gpu"
+else
+    echo "${gpus//$'\n'/ }" > "$STATE/gpu"
+fi
+
+# ---------------------------------------------------------------- Feral GameMode → Kitsune Gaming mode
+cat > "$HOME/.config/gamemode.ini" <<EOF
+; Feral GameMode: games started with \`gamemoderun\` (Steam: gamemoderun %command%)
+; switch Kitsune into Gaming mode automatically and back when they exit.
+[general]
+renice=0
+softrealtime=off
+inhibit_screensaver=1
+
+[custom]
+start=$BIN/gaming-mode on --auto
+end=$BIN/gaming-mode off --auto
+script_timeout=20
+EOF
+
+# ---------------------------------------------------------------- generated configs
+"$BIN/keybinds" --generate || true
+"$BIN/settings-app" --apply || true          # hypridle.conf, input/settings.lua, equalizer
+if command -v brave >/dev/null; then xdg-settings set default-web-browser brave-browser.desktop || true
+elif command -v firefox >/dev/null; then xdg-settings set default-web-browser firefox.desktop || true; fi
+xdg-mime default org.kde.dolphin.desktop inode/directory 2>/dev/null || true
+
+# battery watcher only where there is a battery
+if ls /sys/class/power_supply/*/capacity >/dev/null 2>&1; then
+    systemctl --user enable --now power-watch.service || true
+fi
+
+# ---------------------------------------------------------------- wallpaper, colors, bar
+first=$(ls "$WALL"/kitsune-* 2>/dev/null | head -1)
+[ -n "$first" ] && "$BIN/wallpaper" "$first" || true
+"$BIN/desktopctl" build || true
+hyprctl reload >/dev/null || true
+"$BIN/bar-restart" || true
+
+touch "$DONE"
+set +x
+notify-send -i kitsune -t 12000 "Welcome to Kitsune OS 🦊" \
+    "SUPER+Z apps · SUPER+F1 all shortcuts · SUPER+, Settings · SUPER+SHIFT+G Gaming mode" || true

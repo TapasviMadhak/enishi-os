@@ -1,0 +1,73 @@
+@import "colors.css";
+
+* { font-family: "GeistMono Nerd Font", sans-serif; font-size: 12px; }
+
+/* ---- Popup notifications ---- */
+.notification-row { outline: none; }
+.notification-row .notification-background {
+    padding: 6px 10px;
+}
+.notification-row .notification-background .notification {
+    background: alpha(@surface, 0.92);
+    border: 1px solid alpha(@outline_variant, 0.7);
+    border-radius: 16px;
+    padding: 8px;
+    color: @on_surface;
+}
+.notification.critical { border: 2px solid @error; }
+.notification .summary { color: @on_surface; font-weight: bold; font-size: 14px; }
+.notification .body    { color: @on_surface_variant; }
+.notification .time    { color: @outline; font-size: 11px; }
+.notification .notification-default-action:hover,
+.notification .notification-action:hover { background: alpha(@primary, 0.12); border-radius: 12px; }
+.notification-action {
+    background: @surface_container_high;
+    color: @on_surface;
+    border: none;
+    border-radius: 10px;
+    margin: 4px;
+}
+.close-button {
+    background: @surface_container_highest;
+    color: @on_surface;
+    border-radius: 100px;
+    margin: 6px;
+    min-width: 22px; min-height: 22px;
+}
+.close-button:hover { background: @error; color: @on_error; }
+
+/* ---- Control center ---- */
+.control-center {
+    background: alpha(@surface, 0.92);
+    border: 1px solid alpha(@outline_variant, 0.7);
+    border-radius: 20px;
+    padding: 10px;
+    color: @on_surface;
+}
+.control-center .notification-row .notification-background .notification {
+    background: @surface_container;
+}
+.widget-title { margin: 6px 8px; font-size: 16px; font-weight: bold; color: @primary; }
+.widget-title > button {
+    background: @surface_container_high; color: @on_surface;
+    border: none; border-radius: 12px; padding: 4px 12px;
+}
+.widget-title > button:hover { background: @error; color: @on_error; }
+.widget-dnd { margin: 6px 8px; color: @on_surface; }
+.widget-dnd > switch { background: @surface_container_highest; border-radius: 100px; }
+.widget-dnd > switch:checked { background: @primary; }
+.widget-dnd > switch slider { background: @on_surface; border-radius: 100px; }
+.widget-mpris { margin: 6px 8px; }
+.widget-mpris .widget-mpris-player {
+    background: @surface_container; border-radius: 16px; padding: 8px;
+}
+.widget-mpris .widget-mpris-title { font-weight: bold; color: @on_surface; }
+.widget-mpris .widget-mpris-subtitle { color: @on_surface_variant; }
+.widget-volume, .widget-backlight {
+    background: @surface_container; border-radius: 14px;
+    margin: 4px 8px; padding: 6px 12px; color: @primary;
+}
+trough { background: @surface_container_highest; border-radius: 100px; min-height: 6px; }
+highlight, trough highlight { background: @primary; border-radius: 100px; }
+slider { background: @primary; border-radius: 100px; min-width: 14px; min-height: 14px; }
+.blank-window { background: transparent; }

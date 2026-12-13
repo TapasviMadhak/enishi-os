@@ -1,0 +1,113 @@
+# Kitsune OS desktop: installed by install.sh and by the Kitsune installer (Calamares).
+# One package per line; everything is in the official CachyOS / Arch repositories.
+
+## Hyprland session
+hyprland
+uwsm
+xdg-desktop-portal-hyprland
+xdg-desktop-portal-gtk
+hypridle
+hyprlock
+hyprpolkitagent
+hyprsunset
+hyprpicker
+hyprshot
+greetd
+noctalia-greeter
+
+## Bar, notifications, launcher, OSD
+waybar
+swaync
+swayosd
+rofi
+rofi-emoji
+libnotify
+
+## Kitsune apps (GTK4 / Python)
+python
+python-gobject
+python-cairo
+python-psutil
+gtk4
+gtk4-layer-shell
+libadwaita
+jq
+socat
+pacman-contrib
+lm_sensors
+pciutils
+
+## Wallpapers + dynamic colors
+awww
+mpvpaper
+mpv
+matugen
+imagemagick
+ffmpegthumbnailer
+cachyos-wallpapers
+
+## Clipboard, screenshots, recording
+cliphist
+wl-clipboard
+grim
+slurp
+swappy
+wf-recorder
+wtype
+
+## Hardware
+brightnessctl
+playerctl
+power-profiles-daemon
+upower
+bluez
+bluez-utils
+blueman
+networkmanager
+nm-connection-editor
+
+## Terminal + shell
+kitty
+fish
+starship
+zoxide
+fzf
+eza
+bat
+fastfetch
+micro
+yazi
+btop
+
+## Everyday apps
+brave-bin
+dolphin
+gnome-text-editor
+gnome-calculator
+mission-center
+pavucontrol
+xdg-user-dirs
+xdg-utils
+
+## Look and feel
+adw-gtk-theme
+papirus-icon-theme
+bibata-cursor-theme
+qt6ct
+nwg-look
+inter-font
+cantarell-fonts
+ttf-jetbrains-mono-nerd
+otf-geist-mono-nerd
+noto-fonts
+noto-fonts-cjk
+noto-fonts-emoji
+
+## Sound equalizer (Settings → Sound)
+lsp-plugins-ladspa
+
+## Gaming (CachyOS)
+cachyos-gaming-meta
+cachyos-gaming-applications
+gamemode
+lib32-gamemode

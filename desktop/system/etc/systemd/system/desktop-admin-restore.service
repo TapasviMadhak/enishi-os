@@ -1,0 +1,10 @@
+[Unit]
+Description=Kitsune OS: re-apply performance mode, fan boost and battery charge limit
+After=multi-user.target power-profiles-daemon.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/desktop-admin restore
+
+[Install]
+WantedBy=multi-user.target

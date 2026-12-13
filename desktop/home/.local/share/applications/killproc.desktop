@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=End a Task
+Comment=Search a running app by name and end it
+Exec=~/.local/bin/killproc
+Icon=process-stop
+Terminal=false
+Type=Application
+Categories=System;

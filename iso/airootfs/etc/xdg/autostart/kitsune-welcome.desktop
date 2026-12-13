@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Kitsune OS Welcome
+Exec=/usr/local/bin/kitsune-welcome
+Icon=kitsune
+X-GNOME-Autostart-Delay=4

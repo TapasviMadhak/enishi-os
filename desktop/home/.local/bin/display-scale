@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# display-scale up|down|<value> : change laptop screen scale (1.0 / 1.25 / 1.5)
+F="$HOME/.config/hypr/config/monitors.lua"
+steps=(1.0 1.25 1.5)
+cur=$(grep -oP '^SCALE = \K[0-9.]+' "$F")
+idx=1; for i in "${!steps[@]}"; do [ "${steps[$i]}" = "$cur" ] && idx=$i; done
+case "$1" in
+    up)   (( idx < ${#steps[@]}-1 )) && ((idx++)) ;;
+    down) (( idx > 0 )) && ((idx--)) ;;
+    [0-9]*) new="$1" ;;
+esac
+new=${new:-${steps[$idx]}}
+sed -i "s/^SCALE = .*/SCALE = $new/" "$F"
+hyprctl reload >/dev/null
+notify-send -t 1500 "Display scale" "$new×"

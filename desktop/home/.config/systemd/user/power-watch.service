@@ -1,0 +1,12 @@
+[Unit]
+Description=Battery warnings and charger-unplug actions (Settings app)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/power-watch
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

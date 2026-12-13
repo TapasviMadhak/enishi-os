@@ -1,0 +1,18 @@
+# Files rewritten for the public release. import-from-home.py never overwrites these:
+# port changes from the maintainer's laptop by hand.
+.config/hypr/keybinds.json
+.local/share/hypr-keybinds/defaults.json
+.config/hypr/config/variables.lua
+.config/hypr/config/monitors.lua
+.config/hypr/config/windowrules.lua
+.config/hypr/config/workspaces.lua
+.config/hypr/config/autostart.lua
+.config/hypr/hyprlock.conf
+.config/MangoHud/MangoHud.conf
+.config/desktop-studio/pets.json
+.local/bin/gaming-mode
+.local/bin/idle-do
+.local/bin/power-watch
+.local/bin/kitsune-firstrun
+.local/share/desktop-studio/settings.py
+.local/share/wallpaper-engine/wallpaper_engine.py

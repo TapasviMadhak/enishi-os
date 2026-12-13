@@ -1,0 +1,4 @@
+# Added to the live system on top of CachyOS's list and desktop/packages.txt
+greetd
+nm-connection-editor
+gparted

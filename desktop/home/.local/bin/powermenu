@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+lock="  Lock"; logout="  Logout"; suspend="  Suspend"; reboot="  Reboot"; shutdown="  Shutdown"
+choice=$(printf '%s\n' "$lock" "$suspend" "$logout" "$reboot" "$shutdown" |
+    rofi -dmenu -i -p "Power" -theme-str 'window{width:300px;} listview{lines:5;} inputbar{enabled:false;} mode-switcher{enabled:false;}')
+case "$choice" in
+    "$lock")     loginctl lock-session ;;
+    "$suspend")  systemctl suspend ;;
+    "$logout")   uwsm stop || hyprctl dispatch 'hl.dsp.exit()' ;;
+    "$reboot")   systemctl reboot ;;
+    "$shutdown") systemctl poweroff ;;
+esac

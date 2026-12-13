@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# volume up|down|mute|mic-mute|max  — volume keys with the limit from Settings → Sound (default 150%).
+MAX=$(jq -r '.sound.max_volume // 150' "$HOME/.config/desktop-studio/settings.json" 2>/dev/null)
+[[ $MAX =~ ^[0-9]+$ ]] || MAX=150
+case "$1" in
+  up)       exec swayosd-client --max-volume "$MAX" --output-volume raise ;;
+  down)     exec swayosd-client --max-volume "$MAX" --output-volume lower ;;
+  mute)     exec swayosd-client --output-volume mute-toggle ;;
+  mic-mute) exec swayosd-client --input-volume mute-toggle ;;
+  max)      echo "$MAX" ;;
+  *) echo "usage: volume up|down|mute|mic-mute|max" >&2; exit 1 ;;
+esac

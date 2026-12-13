@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Gaming Mode
+Comment=Toggle max fans + turbo (SUPER+SHIFT+G)
+Exec=~/.local/bin/gaming-mode toggle
+Icon=input-gaming
+Categories=Game;Settings;

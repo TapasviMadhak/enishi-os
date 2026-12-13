@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# updates            -> waybar json (hidden when 0)
+# updates run        -> run the system update in this terminal
+if [ "$1" = run ]; then
+    echo "Updating system…"; sudo pacman -Syu; pkill -RTMIN+11 waybar
+    read -rp "Done. Press Enter to close." _; exit
+fi
+n=$(checkupdates 2>/dev/null | wc -l)
+if [ "$n" -gt 0 ]; then
+    printf '{"text":"%s %s","tooltip":"%s updates available — click to update"}\n' $'\U000F06B0' "$n" "$n"
+else echo '{"text":""}'; fi

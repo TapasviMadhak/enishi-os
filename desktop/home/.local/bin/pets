@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Desktop pets (Coco, Mochi, Yuzu). Settings live in Appearance → Pets.
+#   pets [start]   start if any pet is switched on (does nothing if already running)
+#   pets stop      quit (settings unchanged)
+#   pets restart
+#   pets status
+CONF="$HOME/.config/desktop-studio/pets.json"
+PIDF="${XDG_RUNTIME_DIR:-/tmp}/desktop-pets.pid"
+running() { local p; p=$(cat "$PIDF" 2>/dev/null) && [ -n "$p" ] && grep -qa pets.py "/proc/$p/cmdline" 2>/dev/null; }
+wanted() { [ ! -f "$CONF" ] || jq -e '(.enabled != false) and ([.pets[]? | select(.on == true)] | length > 0)' "$CONF" >/dev/null 2>&1; }
+start() {
+    running && return 0
+    wanted || return 0
+    LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so setsid -f python3 "$HOME/.local/share/desktop-studio/pets.py" >/dev/null 2>&1
+}
+case "${1:-start}" in
+    start) start ;;
+    stop) running && kill "$(cat "$PIDF")" ;;
+    restart) running && kill "$(cat "$PIDF")"; sleep 0.6; start ;;
+    status) running && echo "running (pid $(cat "$PIDF"))" || echo "not running" ;;
+    *) sed -n '2,7p' "$0" ;;
+esac

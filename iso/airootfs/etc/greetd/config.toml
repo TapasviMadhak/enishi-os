@@ -1,0 +1,11 @@
+# Kitsune OS live session: log straight into the Kitsune desktop as liveuser
+[terminal]
+vt = 1
+
+[initial_session]
+command = "uwsm start -- hyprland-uwsm.desktop"
+user = "liveuser"
+
+[default_session]
+command = "agreety --cmd 'uwsm start -- hyprland-uwsm.desktop'"
+user = "greeter"

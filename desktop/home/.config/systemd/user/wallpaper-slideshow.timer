@@ -1,0 +1,10 @@
+[Unit]
+Description=Wallpaper slideshow timer
+
+[Timer]
+OnActiveSec=30min
+OnUnitActiveSec=30min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target
