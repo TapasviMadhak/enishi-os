@@ -7,6 +7,7 @@
   desktopctl feature [<module> on|off]   show / hide a bar feature (no args: list)
   desktopctl font bar|term|ui <key>      bar+notifications+launcher+lock font / terminal font / app font
   desktopctl fonts               fonts as json (installed or not)
+  desktopctl lock [layout]       rebuild the lock screen (center, side, kanji, card, minimal)
   desktopctl colors [image]      regenerate colors (called by the wallpaper backend)
   desktopctl build               rebuild waybar config from current settings
   desktopctl reload              reload all themed apps
@@ -232,16 +233,26 @@ def apply_fonts():
               r'^\* \{ font-family: "[^"]*"', f'* {{ font-family: "{icon}"', 8)
     _sub_file(os.path.join(HOME, ".config/rofi/config.rasi"),
               r'(^\s*font: )"[^"]*?( \d+(\.\d+)?)";', lambda m: f'{m.group(1)}"{icon}{m.group(2)}";', 8)
-    _sub_file(os.path.join(HOME, ".config/hypr/hyprlock.conf"),
-              r'^(\s*font_family = ).*?( ExtraBold)?$', lambda m: m.group(1) + icon + (m.group(2) or ""), 8)
     _sub_file(os.path.join(HOME, ".config/kitty/kitty.conf"),
               r'^font_family .*$', f"font_family      {term}", 8)
     run("gsettings", "set", "org.gnome.desktop.interface", "font-name", f"{ui} 10")
     run("gsettings", "set", "org.gnome.desktop.interface", "monospace-font-name", f"{term} 10")
     os.makedirs(CACHE, exist_ok=True)
     json.dump({"bar": bar, "icon": icon, "term": term, "ui": ui}, open(os.path.join(CACHE, "fonts.json"), "w"))
+    build_lock()             # the lock screen uses the desktop font
     run("pkill", "-SIGUSR1", "-x", "kitty")        # kitty reloads its config
     run("swaync-client", "-rs")
+
+
+def build_lock(layout=None):
+    """Write hyprlock.conf from Appearance → Lock screen (see lockscreen.py)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import lockscreen
+    c = lockscreen.load()
+    if layout:
+        c["layout"] = layout
+        lockscreen.save(c)
+    lockscreen.build(c)
 
 
 def _rgb(h):
@@ -838,6 +849,13 @@ def main(argv):
     elif cmd == "build":
         build_waybar()
         make_logo()
+    elif cmd == "lock":
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import lockscreen
+        if args and args[0] not in lockscreen.LAYOUTS:
+            print("layouts:", ", ".join(lockscreen.LAYOUTS))
+            return 1
+        build_lock(args[0] if args else None)
     elif cmd == "reload":
         reload_all()
     elif cmd == "list":

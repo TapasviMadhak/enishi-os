@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Desktop widgets (clocks, system, media, weather, calendar, notes). Settings live in Appearance → Widgets.
+#   widgets [start]   start if any widget is switched on (does nothing if already running)
+#   widgets stop      quit (settings unchanged)
+#   widgets restart
+#   widgets arrange   lift the widgets above windows so they can be dragged; "Done" puts them back
+#   widgets status
+CONF="$HOME/.config/desktop-studio/widgets.json"
+PIDF="${XDG_RUNTIME_DIR:-/tmp}/desktop-widgets.pid"
+running() { local p; p=$(cat "$PIDF" 2>/dev/null) && [ -n "$p" ] && grep -qa widgets.py "/proc/$p/cmdline" 2>/dev/null; }
+wanted() {
+    [ -f "$CONF" ] || return 0      # first run: the clock is on by default
+    jq -e '.arrange == true or ((.enabled != false) and ([.widgets[]? | select(.on == true)] | length > 0))' \
+        "$CONF" >/dev/null 2>&1
+}
+start() {
+    running && return 0
+    wanted || return 0
+    LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so setsid -f python3 "$HOME/.local/share/desktop-studio/widgets.py" \
+        >/dev/null 2>&1
+}
+set_arrange() {
+    mkdir -p "$(dirname "$CONF")"
+    [ -f "$CONF" ] || echo '{}' > "$CONF"
+    jq ".arrange = $1" "$CONF" > "$CONF.tmp" && mv "$CONF.tmp" "$CONF"
+}
+case "${1:-start}" in
+    start) start ;;
+    stop) running && kill "$(cat "$PIDF")" ;;
+    restart) running && kill "$(cat "$PIDF")"; sleep 0.4; start ;;
+    arrange) set_arrange true; start ;;
+    done) set_arrange false ;;
+    status) running && echo "running (pid $(cat "$PIDF"))" || echo "not running" ;;
+    *) sed -n '2,8p' "$0"; exit 1 ;;
+esac

@@ -137,6 +137,7 @@ hl.layer_rule({ name = "desktop-launcher", match = { namespace = "^desktop-launc
 hl.window_rule({ match = { class = "^(dev\\.local\\.Settings)$" }, float = true, center = true, size = { "monitor_w*0.68", "monitor_h*0.84" } })
 hl.window_rule({ match = { class = "^(font-install)$" }, float = true, center = true, size = { "monitor_w*0.5", "monitor_h*0.5" } })
 hl.layer_rule({ name = "desktop-pets", match = { namespace = "^desktop-pets$" }, no_anim = true })
+hl.layer_rule({ name = "desktop-widgets", match = { namespace = "^desktop-widgets$" }, blur = true, ignore_alpha = 0.35 })
 
 -- Installer (live ISO): float it at a comfortable size instead of tiling it into a narrow column
 hl.window_rule({ match = { class = "^(.*[Cc]alamares.*)$" }, float = true, center = true, size = { "monitor_w*0.72", "monitor_h*0.84" } })
