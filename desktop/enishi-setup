@@ -56,6 +56,9 @@ system_setup() {
     fi
     login_screen
     utf8_locale
+    # CachyOS never lets a download time out, so one stalled mirror freezes an update; with the timeout
+    # pacman moves on to the next (fastest-first) mirror instead
+    sed -i '/^DisableDownloadTimeout/d' /etc/pacman.conf 2>/dev/null || true
 }
 
 # The installer writes e.g. LANG=en_IN for locales whose only form is UTF-8. Programs that look for
