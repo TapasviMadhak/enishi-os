@@ -30,8 +30,12 @@ slide() {   # slide <wallpaper> <out> <title> <text>
     magick "$1" -resize "840x420^" -gravity center -extent 840x420 \
         -fill '#0F0A0BB0' -draw "rectangle 0,231 840,420" \
         -font "$BOLD" -fill white -pointsize 38 -gravity northwest -annotate +48+262 "$3" \
-        -font "$FONT" -fill '#FFE2C4' -pointsize 19 -annotate +50+322 "$4" "$2"
+        -font "$FONT" -fill '#FFE2C4' -pointsize 19 -annotate +50+322 "$4" \
+        -fill '#E5383BE6' -draw "rectangle 0,0 840,40" \
+        -font "$BOLD" -fill white -pointsize 17 -gravity north -annotate +0+9 \
+        "This may look stuck, but wait: it will be worth it." "$2"
 }
+slide "$K/desktop/wallpapers/enishi-sakura.png" "$B/slide0.png" "Downloading the newest Enishi" "Every package comes fresh from the internet, so this takes a while on a slow\nconnection. Keep the computer plugged in and online, and let it run."
 slide "$K/desktop/wallpapers/enishi-dusk.png"   "$B/slide1.png" "Gaming mode, one key away" "Super + Shift + G, or automatic with gamemoderun %%command%% in Steam"
 slide "$K/desktop/wallpapers/enishi-forest.png" "$B/slide2.png" "Steam, Heroic and Lutris are ready" "Proton, MangoHud and GameMode come installed. Sign in and play."
 slide "$K/desktop/wallpapers/enishi-night.png"  "$B/slide3.png" "Make it yours" "Appearance: 25 themes, bar styles, fonts, wallpapers and desktop pets"

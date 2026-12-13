@@ -30,7 +30,8 @@ together: the people you were meant to meet. It is often pictured as the *red th
 |---|---|
 | 🎮 **Gaming mode** (`SUPER+SHIFT+G`) | Fastest performance profile, no animations/blur, Do Not Disturb, paused video wallpaper, screen never sleeps. Turns itself on for any game started with `gamemoderun %command%` and off when it quits. |
 | 🔋 **Performance + battery** | Silent / Balanced / Performance / Gaming modes and a battery charge limit (stop at 80 % for a longer battery life), in Settings → Performance and Power. |
-| ⛩ **Enishi apps** | Settings, Appearance studio (themes, bar styles, fonts), app grid, bar panels (media, sound, Wi-Fi, Bluetooth, calendar, system), wallpaper engine with video wallpapers, shortcut editor, desktop pets. |
+| ⛩ **Enishi apps** | Settings, Appearance studio (themes, bar styles, fonts, desktop widgets, lock screen layouts), app grid, bar panels (media, sound, Wi-Fi, Bluetooth, calendar, system), wallpaper engine with video wallpapers, shortcut editor, desktop pets. |
+| 🕰 **Widgets + lock screen** | Clock (stacked, digital, analog, rings, words, kanji 九時半…), system and gaming stats, now playing, weather, calendar and a sticky note, in 7 styles from glass to washi paper. They only show on an empty desktop, never over your apps. The lock screen has 5 layouts: Centered, Poster, Kanji, Card and Minimal. |
 | 🎨 **Dynamic colors** | The whole desktop recolors itself from your wallpaper (matugen), or pick one of 25 themes. |
 | ⚡ **CachyOS underneath** | BORE-scheduler kernels, x86-64-v3/v4 optimized packages, proton-cachyos, NVIDIA drivers set up by the installer. |
 

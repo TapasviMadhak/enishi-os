@@ -112,7 +112,7 @@ def branding():
         return
     shutil.rmtree(dst, ignore_errors=True)
     shutil.copytree(src, dst)
-    for f in ("logo.png", "icon.png", "welcome.png", "slide1.png", "slide2.png", "slide3.png", "slide4.png"):
+    for f in ("logo.png", "icon.png", "welcome.png", "slide0.png", "slide1.png", "slide2.png", "slide3.png", "slide4.png"):
         p = os.path.join(KIT, "calamares/branding", f)
         if os.path.exists(p):
             shutil.copy(p, os.path.join(dst, f))
@@ -124,7 +124,7 @@ def branding():
                          ("bootloaderEntryName", "Enishi")):
             s = re.sub(rf"^(\s*{key}:\s*).*$", rf"\g<1>{val}", s, flags=re.M)
         # an image slideshow needs no QML (and no slideshowAPI)
-        s = re.sub(r'^slideshow:.*$', 'slideshow: [ "slide1.png", "slide2.png", "slide3.png", "slide4.png" ]', s, flags=re.M)
+        s = re.sub(r'^slideshow:.*$', 'slideshow: [ "slide0.png", "slide1.png", "slide2.png", "slide3.png", "slide4.png" ]', s, flags=re.M)
         s = re.sub(r'^slideshowAPI:.*\n', '', s, flags=re.M)
         s = re.sub(r'(SidebarBackgroundCurrent:\s*)"#[0-9A-Fa-f]+"', r'\1"#E5383B"', s)
         s = re.sub(r'(SidebarBackground:\s*)"#[0-9A-Fa-f]+"', r'\1"#140C10"', s)

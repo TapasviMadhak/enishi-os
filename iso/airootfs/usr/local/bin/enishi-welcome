@@ -55,7 +55,8 @@ class Win(Adw.ApplicationWindow):
         btn.add_css_class("install")
         btn.connect("clicked", self.install)
         box.append(btn)
-        tip = Gtk.Label(label="The installer downloads the newest packages, so it needs internet. "
+        tip = Gtk.Label(label="The installer downloads the newest packages, so it needs internet and can take a while: "
+                              "it may look stuck, but wait, it will be worth it. "
                               "Installing next to Windows? Pick the free space you made (or the one hop made).",
                         wrap=True, justify=Gtk.Justification.CENTER)
         tip.add_css_class("tip")
