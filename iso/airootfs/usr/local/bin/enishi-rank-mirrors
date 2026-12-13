@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Keep only the mirrors that are really fast from here. rate-mirrors orders mirrors by how quickly they
+# answer; this downloads 1 MB of a real package database from each one (all at once, 8 s limit) and puts
+# the fastest first, so one slow or stalled mirror can't turn a 10-minute install into an hour.
+#
+#   enishi-rank-mirrors [dir]      rewrites dir/mirrorlist and dir/cachyos*-mirrorlist (default /etc/pacman.d)
+set -u
+DIR=${1:-/etc/pacman.d}
+KEEP=6
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+
+probe() {   # probe <server url>  ->  "<bytes/s> <url>"   (PROBE_REPO = database to fetch)
+    local url=$1 test speed
+    test=${url//\$arch_v3/x86_64_v3}
+    test=${test//\$arch_v4/x86_64_v4}
+    test=${test//\$arch/x86_64}
+    test=${test//\$repo/$PROBE_REPO}/$PROBE_REPO.db
+    speed=$(curl -s -L -r 0-1048575 -o /dev/null --connect-timeout 3 --max-time 8 -w '%{speed_download}' "$test" 2>/dev/null)
+    printf '%.0f %s\n' "${speed:-0}" "$url"
+}
+export -f probe
+
+rank() {    # rank <file> <database to test with>
+    local f=$1 n
+    [ -f "$f" ] || return 0
+    grep -E '^\s*Server\s*=' "$f" | sed -E 's/^\s*Server\s*=\s*//' | head -40 > "$TMP/urls"
+    n=$(wc -l < "$TMP/urls")
+    [ "$n" -gt 1 ] || return 0
+    PROBE_REPO=$2 xargs -a "$TMP/urls" -P 12 -I{} bash -c 'probe "$1"' _ {} | sort -rn > "$TMP/speeds"
+    # nothing answered (offline?): leave the file alone
+    awk '$1 > 0' "$TMP/speeds" | grep -q . || { echo "  $(basename "$f"): no mirror answered, unchanged"; return 0; }
+    {
+        echo "# Ranked by enishi-rank-mirrors on $(date '+%F %R'): measured download speed from this computer"
+        awk -v keep=$KEEP '$1 > 0 && n < keep { print "Server = " $2; n++ }' "$TMP/speeds"
+        echo "# Slower or not answering:"
+        awk -v keep=$KEEP '$1 > 0 { n++ } $1 == 0 || n > keep { print "#Server = " $2 }' "$TMP/speeds"
+    } > "$TMP/out"
+    cat "$TMP/out" > "$f"
+    echo "  $(basename "$f"): $(awk -v keep=$KEEP '$1 > 0 && n < keep { printf "%s%.1f MB/s", (n ? ", " : ""), $1 / 1048576; n++ }' "$TMP/speeds")"
+}
+
+echo "Measuring mirror speeds…"
+export PROBE_REPO
+rank "$DIR/mirrorlist" extra
+rank "$DIR/cachyos-mirrorlist" cachyos
+rank "$DIR/cachyos-v3-mirrorlist" cachyos-extra-v3
+rank "$DIR/cachyos-v4-mirrorlist" cachyos-extra-v4
+exit 0

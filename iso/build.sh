@@ -115,6 +115,8 @@ curl -sSfL https://github.com/CachyOS/CachyOS-PKGBUILDS/raw/master/cachyos-mirro
     -o "$A/etc/pacman.d/cachyos-mirrorlist"
 echo "ZPOOL_VDEV_NAME_PATH=1" > "$A/etc/environment"
 echo enishi > "$A/etc/hostname"
+# a stalled mirror must time out so pacman moves on to the next one (the installer copies this file)
+sed -i '/^DisableDownloadTimeout/d' "$A/etc/pacman.conf"
 date +%y%m%d > "$A/etc/version-tag"
 echo desktop > "$A/etc/edition-tag"
 printf 'Enishi OS %s (based on CachyOS)\nhttps://github.com/TapasviMadhak/enishi-os\n' "$DATE" > "$A/etc/enishi-release"

@@ -93,6 +93,19 @@ i18n:
 """
 
 
+def initialize_pacman(s):
+    """After CachyOS's rate-mirrors (which orders mirrors by response time), measure real download speed
+    and keep the fastest: one slow mirror must not turn the install into an hour."""
+    if "enishi-rank-mirrors" in s:
+        return s
+    anchor = re.search(r' - command: "bash /etc/calamares/scripts/update-mirrorlist"\n(   .*\n)*', s)
+    assert anchor, "shellprocess_initialize_pacman.conf layout changed: no update-mirrorlist step"
+    step = (' - command: "bash /usr/local/bin/enishi-rank-mirrors"\n'
+            '   timeout: 300\n'
+            '   verbose: true\n')
+    return s[:anchor.end()] + step + s[anchor.end():]
+
+
 def branding():
     src, dst = "/usr/share/calamares/branding/cachyos", "/usr/share/calamares/branding/enishi"
     if not os.path.isdir(src):
@@ -127,6 +140,7 @@ def main():
         f.write(SHELL_COPY)
     with open(f"{ETC}/modules/shellprocess_enishi_setup.conf", "w") as f:
         f.write(SHELL_SETUP)
+    edit(f"{ETC}/modules/shellprocess_initialize_pacman.conf", initialize_pacman)
     edit(f"{ETC}/modules/users.conf", lambda s: re.sub(r'(template:\s*)"cachyos-', r'\1"enishi-', s))
     branding()
     print("Enishi OS installer ready")
