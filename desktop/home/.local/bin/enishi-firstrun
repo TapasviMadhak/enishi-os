@@ -91,6 +91,7 @@ fi
 first=$(ls "$WALL"/enishi-* 2>/dev/null | head -1)
 [ -n "$first" ] && "$BIN/wallpaper" "$first" || true
 "$BIN/desktopctl" build || true
+"$BIN/desktopctl" greeter || true
 hyprctl reload >/dev/null || true
 "$BIN/bar-restart" || true
 

@@ -9,6 +9,7 @@
 #   desktop-admin gaming-limit <PL1 W> <PL2 W>   CPU power limits for Gaming mode (MSI GF63 only)
 #   desktop-admin charge-limit <50-100>          stop charging at this %
 #   desktop-admin logind <lid-bat> <lid-ac> <power-key>   (suspend|lock|ignore|poweroff|hibernate)
+#   desktop-admin greeter-sync <staging-dir>     sync theme & wallpaper to noctalia-greeter
 #   desktop-admin restore                        re-apply saved state (boot / resume)
 #
 # Hardware backends, picked automatically (best first):
@@ -229,6 +230,18 @@ case "${1:-}" in
         printf '# written by desktop-admin (Settings app)\n[Login]\nHandleLidSwitch=%s\nHandleLidSwitchExternalPower=%s\nHandleLidSwitchDocked=ignore\nHandlePowerKey=%s\n' \
             "$2" "$3" "$4" > /etc/systemd/logind.conf.d/50-desktop-settings.conf
         systemctl kill -s HUP systemd-logind; echo ok ;;
+    greeter-sync)
+        [ -x /usr/bin/noctalia-greeter-apply-appearance ] && [ -d /var/lib/noctalia-greeter ] || { echo skipped; exit 0; }
+        dir=${2:-}
+        [ -n "$dir" ] && [ -d "$dir" ] && [ ! -L "$dir" ] || { echo "greeter-sync <staging-dir>" >&2; exit 1; }
+        real=$(realpath -e "$dir") || { echo "invalid staging dir" >&2; exit 1; }
+        uid=${SUDO_UID:-0}
+        case "$real" in
+            /tmp/enishi-greeter-*|/run/user/"$uid"/enishi-greeter-*) ;;
+            *) echo "staging dir must be /tmp/enishi-greeter-* or /run/user/<uid>/enishi-greeter-*" >&2; exit 1 ;;
+        esac
+        [ "$(stat -c %u "$real")" = "$uid" ] || { echo "staging dir not owned by caller" >&2; exit 1; }
+        /usr/bin/noctalia-greeter-apply-appearance "$real" ;;
     restore)
         apply_mode "${S[mode]}" || true
         if charge_supported && [ "${S[charge]}" != 100 ]; then set_charge "${S[charge]}" || true; fi ;;

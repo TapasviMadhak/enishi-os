@@ -175,6 +175,11 @@ def build(c=None):
     tmp = OUT + ".tmp"
     open(tmp, "w").write(text)
     os.replace(tmp, OUT)
+    try:
+        import desktopctl
+        desktopctl.sync_greeter()
+    except Exception:  # noqa: BLE001
+        pass
     return text
 
 

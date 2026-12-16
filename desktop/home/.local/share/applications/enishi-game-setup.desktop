@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=EZ Game Setup
+Comment=Install FitGirl, DODI & Windows game setup.exe with Wine/Proton and create terminal launchers
+Exec=~/.local/bin/game-setup %f
+Icon=input-gaming
+Terminal=false
+Type=Application
+Categories=Game;Utility;
+Keywords=fitgirl;dodi;repack;setup;exe;wine;proton;umu;game;install;
+MimeType=application/x-ms-dos-executable;application/x-msdownload;
+StartupWMClass=dev.local.GameSetup

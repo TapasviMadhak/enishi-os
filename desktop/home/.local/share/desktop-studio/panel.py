@@ -40,7 +40,7 @@ import gi  # noqa: E402
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
 gi.require_version("Gtk4LayerShell", "1.0")
-from gi.repository import Gdk, GLib, Gtk  # noqa: E402
+from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
 from gi.repository import Gtk4LayerShell as LS  # noqa: E402
 
 import psutil  # noqa: E402
@@ -98,6 +98,7 @@ window.panel { background: transparent; }
   font-family: "Inter", sans-serif; font-size: 13px;
 }
 .title { font-size: 16px; font-weight: 700; }
+.section { font-size: 10px; font-weight: 700; letter-spacing: 0.8px; color: @outline; margin-top: 4px; }
 .dim { color: @on_surface_variant; }
 .muted { color: @outline; }
 .accent { color: @primary; }
@@ -273,13 +274,308 @@ class CalendarPanel:
 
 
 # =========================================================================== bluetooth
-BT_ICONS = {"audio-headset": 0xF02CB, "audio-headphones": 0xF02CB, "audio-card": 0xF04C3,
-            "input-mouse": 0xF037D, "input-keyboard": 0xF030C, "input-gaming": 0xF0EB5,
-            "phone": 0xF011C, "computer": 0xF0379}
+BT_ICONS = {"audio-headset": 0xF02CB, "audio-headphones": 0xF02CB, "audio-speakers": 0xF04C3,
+            "audio-card": 0xF04C3, "input-mouse": 0xF037D, "input-keyboard": 0xF030C,
+            "input-gaming": 0xF0EB5, "phone": 0xF011C, "computer": 0xF0379,
+            "multimedia-player": 0xF0387, "video-display": 0xF0379, "watch": 0xF0563}
+MAC_RE = re.compile(r"^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$")
+
+# Bluetooth SIG Company Identifiers (ManufacturerData keys)
+BT_COMPANIES = {
+    2: "Intel", 6: "Microsoft", 10: "Qualcomm", 15: "Broadcom", 29: "Qualcomm",
+    76: "Apple", 87: "JBL / Harman", 117: "Samsung", 130: "Sennheiser",
+    135: "Garmin", 158: "Bose", 199: "Logitech", 224: "Google", 301: "Sony",
+    343: "Anker / Soundcore", 379: "Jabra", 637: "Huawei", 741: "Espressif",
+    911: "Xiaomi", 1332: "Razer", 1766: "boAt", 1858: "OnePlus / OPPO",
+    2340: "Noise", 2761: "Nothing",
+}
+
+BT_UUID_VENDORS = {
+    "fe2c": "Fast Pair Audio", "fd69": "Samsung", "fd5a": "Samsung",
+    "fe95": "Xiaomi", "fd6f": "Exposure Notification", "feed": "Tile",
+}
+BT_AUDIO_UUIDS = {"110b", "110a", "110c", "110e", "111e", "111f", "1108", "110d", "1203", "184e", "1853", "fe2c"}
+BT_HID_UUIDS = {"1124", "1812"}
+
+AGENT_PATH = "/org/enishi/bt_agent"
+AGENT_XML = """
+<node>
+  <interface name="org.bluez.Agent1">
+    <method name="Release"/>
+    <method name="RequestPinCode"><arg type="o" direction="in"/><arg type="s" direction="out"/></method>
+    <method name="DisplayPinCode"><arg type="o" direction="in"/><arg type="s" direction="in"/></method>
+    <method name="RequestPasskey"><arg type="o" direction="in"/><arg type="u" direction="out"/></method>
+    <method name="DisplayPasskey"><arg type="o" direction="in"/><arg type="u" direction="in"/><arg type="q" direction="in"/></method>
+    <method name="RequestConfirmation"><arg type="o" direction="in"/><arg type="u" direction="in"/></method>
+    <method name="RequestAuthorization"><arg type="o" direction="in"/></method>
+    <method name="AuthorizeService"><arg type="o" direction="in"/><arg type="s" direction="in"/></method>
+    <method name="Cancel"/>
+  </interface>
+</node>
+"""
+
+
+def _bt_is_mac(text, mac=""):
+    t = (text or "").strip()
+    if not t:
+        return True
+    if mac and t.replace("-", ":").upper() == mac.replace("-", ":").upper():
+        return True
+    return bool(MAC_RE.match(t))
+
+
+def _bt_display_name(name, alias, mac):
+    """Return a real human-readable device name, or '' if BlueZ only knows the MAC address."""
+    for candidate in (alias, name):
+        c = (candidate or "").strip()
+        if c and not _bt_is_mac(c, mac):
+            return c
+    return ""
+
+
+def _bt_infer_hint(d):
+    """Infer device kind, icon and vendor when a device hasn't broadcast its Name string yet."""
+    icon = str(d.get("Icon") or "")
+    cls = d.get("Class")
+    app = d.get("Appearance")
+    uuids = {str(u).lower()[4:8] for u in (d.get("UUIDs") or []) if len(str(u)) >= 8}
+    mfg = d.get("ManufacturerData") or {}
+
+    vendor = ""
+    is_beacon = False
+    for cid, payload in mfg.items():
+        cid_int = int(cid)
+        vendor = BT_COMPANIES.get(cid_int, vendor)
+        # Apple Continuity (0x004C): 0x07 = AirPods/Beats proximity pairing; 0x10/0x09/0x0c/0x12 = background Continuity/FindMy
+        if cid_int == 76 and payload:
+            first = int(payload[0])
+            if first == 0x07:
+                return "AirPods / Beats", "audio-headphones", False
+            if first in (0x10, 0x12, 0x09, 0x0C, 0x05):
+                is_beacon = True
+
+    if not vendor:
+        for u in uuids:
+            if u in BT_UUID_VENDORS:
+                vendor = BT_UUID_VENDORS[u]
+                if u in ("fd69", "fd5a", "fd6f"):
+                    is_beacon = True
+                break
+
+    kind = ""
+    if icon in ("audio-headphones", "audio-headset"):
+        kind = "Headphones"
+    elif icon in ("audio-speakers", "audio-card"):
+        kind = "Speaker / Audio"
+    elif icon == "input-mouse":
+        kind = "Mouse"
+    elif icon == "input-keyboard":
+        kind = "Keyboard"
+    elif icon == "input-gaming":
+        kind = "Controller"
+    elif icon == "phone":
+        kind = "Phone"
+    elif icon == "computer":
+        kind = "Computer"
+    elif icon == "watch":
+        kind = "Watch"
+
+    if not kind and cls is not None:
+        major = (int(cls) >> 8) & 0x1F
+        minor = (int(cls) >> 2) & 0x3F
+        if major == 4:
+            kind, icon = ("Headphones", "audio-headphones") if minor in (1, 2, 6) else ("Audio Device", icon or "audio-card")
+        elif major == 5:
+            if minor & 0x20 and minor & 0x10:
+                kind, icon = "Keyboard / Mouse", icon or "input-keyboard"
+            elif minor & 0x20:
+                kind, icon = "Mouse", icon or "input-mouse"
+            elif minor & 0x10:
+                kind, icon = "Keyboard", icon or "input-keyboard"
+            else:
+                kind, icon = "Controller", icon or "input-gaming"
+        elif major == 2:
+            kind, icon = "Phone", icon or "phone"
+        elif major == 1:
+            kind, icon = "Computer", icon or "computer"
+        elif major == 7:
+            kind, icon = "Watch", icon or "watch"
+
+    if not kind and app is not None:
+        cat = (int(app) >> 6) & 0x3FF
+        if cat == 15:
+            sub = int(app) & 0x3F
+            if sub == 2:
+                kind, icon = "Mouse", icon or "input-mouse"
+            elif sub == 1:
+                kind, icon = "Keyboard", icon or "input-keyboard"
+            elif sub in (3, 4):
+                kind, icon = "Controller", icon or "input-gaming"
+            else:
+                kind, icon = "Input Device", icon or "input-keyboard"
+        elif cat in (33, 34):
+            kind, icon = "Audio Device", icon or "audio-headphones"
+        elif cat == 3:
+            kind, icon = "Watch", icon or "watch"
+        elif cat == 1:
+            kind, icon = "Phone", icon or "phone"
+
+    if not kind:
+        if uuids & BT_AUDIO_UUIDS:
+            kind, icon = "Audio Device", icon or "audio-headphones"
+            is_beacon = False
+        elif uuids & BT_HID_UUIDS:
+            kind, icon = "Input Device", icon or "input-mouse"
+            is_beacon = False
+
+    if vendor and kind:
+        label = kind if vendor.lower() in kind.lower() else f"{vendor} {kind}"
+    elif kind:
+        label = kind
+    elif vendor:
+        label = f"{vendor} Device"
+    else:
+        label = ""
+
+    # Random-MAC BLE packets with no name, no class, no audio/HID service are background phone/tracker beacons
+    addr_type = str(d.get("AddressType") or "public")
+    if addr_type == "random" and not kind and cls is None and app is None and not (uuids & (BT_AUDIO_UUIDS | BT_HID_UUIDS)):
+        is_beacon = True
+
+    return label, icon, is_beacon
+
+
+_BUS_SINGLETON = None
+
+
+def _bt_bus():
+    global _BUS_SINGLETON
+    if _BUS_SINGLETON is None:
+        _BUS_SINGLETON = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+    return _BUS_SINGLETON
+
+
+def _bt_register_agent():
+    """Register an in-process BlueZ pairing agent so SSP passkey confirmation & audio authorization succeed."""
+    try:
+        bus = _bt_bus()
+        node = Gio.DBusNodeInfo.new_for_xml(AGENT_XML)
+
+        def on_call(_conn, _sender, _path, _iface, method, _params, inv):
+            if method == "RequestPinCode":
+                inv.return_value(GLib.Variant("(s)", ("0000",)))
+            elif method == "RequestPasskey":
+                inv.return_value(GLib.Variant("(u)", (0,)))
+            else:
+                inv.return_value(None)
+
+        reg_id = bus.register_object(AGENT_PATH, node.interfaces[0], on_call, None, None)
+        bus.call_sync("org.bluez", "/org/bluez", "org.bluez.AgentManager1", "RegisterAgent",
+                      GLib.Variant("(os)", (AGENT_PATH, "NoInputNoOutput")), None,
+                      Gio.DBusCallFlags.NONE, 2000, None)
+        bus.call_sync("org.bluez", "/org/bluez", "org.bluez.AgentManager1", "RequestDefaultAgent",
+                      GLib.Variant("(o)", (AGENT_PATH,)), None, Gio.DBusCallFlags.NONE, 2000, None)
+        return reg_id
+    except Exception:  # noqa: BLE001
+        return 0
+
+
+def _bt_unregister_agent(reg_id):
+    if not reg_id:
+        return
+    try:
+        bus = _bt_bus()
+        bus.call_sync("org.bluez", "/org/bluez", "org.bluez.AgentManager1", "UnregisterAgent",
+                      GLib.Variant("(o)", (AGENT_PATH,)), None, Gio.DBusCallFlags.NONE, 1000, None)
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        _bt_bus().unregister_object(reg_id)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _bt_gather(known_names=None):
+    """Read adapter + all devices directly from BlueZ D-Bus (fast, exposes real Name vs Alias)."""
+    known_names = known_names or {}
+    try:
+        bus = _bt_bus()
+        res = bus.call_sync("org.bluez", "/", "org.freedesktop.DBus.ObjectManager",
+                            "GetManagedObjects", None, GLib.VariantType("(a{oa{sa{sv}}})"),
+                            Gio.DBusCallFlags.NONE, 2500, None)
+        objs = res.unpack()[0]
+        adapter_path, powered, discovering = None, False, False
+        devs = []
+        for path, ifaces in objs.items():
+            if "org.bluez.Adapter1" in ifaces and adapter_path is None:
+                a = ifaces["org.bluez.Adapter1"]
+                adapter_path = path
+                powered = bool(a.get("Powered", False))
+                discovering = bool(a.get("Discovering", False))
+            if "org.bluez.Device1" in ifaces:
+                d = ifaces["org.bluez.Device1"]
+                mac = str(d.get("Address") or "")
+                if not mac:
+                    continue
+                display = _bt_display_name(d.get("Name"), d.get("Alias"), mac) or known_names.get(mac, "")
+                hint, hint_icon, is_beacon = _bt_infer_hint(d)
+                paired = bool(d.get("Paired", False))
+                connected = bool(d.get("Connected", False))
+                bat_iface = ifaces.get("org.bluez.Battery1") or {}
+                bat = bat_iface.get("Percentage")
+                rssi = d.get("RSSI")
+                devs.append({
+                    "mac": mac,
+                    "path": path,
+                    "name": display or hint or f"Device ({mac[-5:]})",
+                    "real_name": display,
+                    "named": bool(display),
+                    "pairable_candidate": bool(display) or paired or connected or not is_beacon,
+                    "paired": paired,
+                    "connected": connected,
+                    "icon": str(d.get("Icon") or hint_icon or ""),
+                    "battery": str(int(bat)) if bat is not None else None,
+                    "rssi": int(rssi) if rssi is not None else -999,
+                })
+        devs.sort(key=lambda d: (not d["connected"], not d["paired"], not d["named"],
+                                 not d["pairable_candidate"],
+                                 -d["rssi"] if not d["paired"] else 0, d["name"].lower()))
+        return powered, discovering, adapter_path or "/org/bluez/hci0", devs
+    except Exception:  # noqa: BLE001
+        pass
+
+    # Fallback to bluetoothctl if D-Bus is unavailable
+    show = sh("bluetoothctl", "show")
+    powered = "Powered: yes" in show
+    discovering = "Discovering: yes" in show
+    devs = []
+    for line in sh("bluetoothctl", "devices").splitlines():
+        p = line.split(" ", 2)
+        if len(p) < 3 or p[0] != "Device":
+            continue
+        mac, fallback = p[1], p[2]
+        info = sh("bluetoothctl", "info", mac)
+        g = lambda k: (re.search(rf"^\s*{k}: (.*)$", info, re.M) or [None, ""])[1]  # noqa: E731
+        display = _bt_display_name(g("Name") or fallback, g("Alias"), mac) or known_names.get(mac, "")
+        bat = re.search(r"Battery Percentage: .*\((\d+)\)", info)
+        rssi_m = re.search(r"^\s*RSSI:.*?\((-?\d+)\)|^\s*RSSI:\s*(-?\d+)", info, re.M)
+        rssi = int(rssi_m.group(1) or rssi_m.group(2)) if rssi_m else -999
+        paired = g("Paired") == "yes"
+        connected = g("Connected") == "yes"
+        devs.append({
+            "mac": mac, "path": None, "name": display or f"Device ({mac[-5:]})",
+            "real_name": display, "named": bool(display),
+            "pairable_candidate": bool(display) or paired or connected,
+            "paired": paired, "connected": connected,
+            "icon": g("Icon"), "battery": bat.group(1) if bat else None, "rssi": rssi,
+        })
+    devs.sort(key=lambda d: (not d["connected"], not d["paired"], not d["named"],
+                             -d["rssi"] if not d["paired"] else 0, d["name"].lower()))
+    return powered, discovering, "/org/bluez/hci0", devs
 
 
 class BluetoothPanel:
-    width = 380
+    width = 390
 
     def __init__(self):
         root = vbox(10)
@@ -292,110 +588,292 @@ class BluetoothPanel:
         root.append(head)
         self.status = lbl("", "dim")
         root.append(self.status)
-        sc = Gtk.ScrolledWindow(min_content_height=120, max_content_height=380, propagate_natural_height=True,
+        sc = Gtk.ScrolledWindow(min_content_height=120, max_content_height=400, propagate_natural_height=True,
                                 hscrollbar_policy=Gtk.PolicyType.NEVER)
         self.list = vbox(6)
         sc.set_child(self.list)
         root.append(sc)
         foot = hbox()
-        self.scan_btn = btn("Scan for devices", self.scan, "pillbtn")
+        self.scan_btn = btn("Scan for devices", self.toggle_scan, "pillbtn")
         foot.append(self.scan_btn)
         foot.append(Gtk.Box(hexpand=True))
         foot.append(btn("Settings…", lambda: (subprocess.Popen(["uwsm", "app", "--", "blueman-manager"]), app_quit()), "flat-btn"))
         root.append(foot)
         self.widget = root
         self.scanning = False
+        self.show_nearby = False
+        self.show_unnamed = False
+        self.auto_scanned = False
+        self.adapter_path = "/org/bluez/hci0"
+        self.scan_timer = 0
+        self.phase_timers = []
+        self.seen_devices = {}
+        self.known_names = {}
+        self.last_data = None
+        self.agent_reg = _bt_register_agent()
+        ON_CLOSE.append(self._cleanup)
+
         cached = cache_get("bluetooth")
-        if cached:
-            self.show(cached, live=False)
+        if cached and isinstance(cached, list) and len(cached) >= 2:
+            for cd in cached[1]:
+                if isinstance(cd, dict) and cd.get("mac") and not _bt_is_mac(cd.get("name"), cd.get("mac")):
+                    self.known_names[cd["mac"]] = cd["name"]
+            self.show((cached[0], False, self.adapter_path, cached[1]), live=False)
         else:
             self.status.set_text("Loading devices…")
         self.refresh()
-        GLib.timeout_add_seconds(3, lambda: (self.refresh(), True)[1])
+        GLib.timeout_add(1500, self._tick)
+
+    def _cleanup(self):
+        self.stop_scan_sync()
+        _bt_unregister_agent(self.agent_reg)
+        self.agent_reg = 0
+
+    def _tick(self):
+        self.refresh()
+        return True
+
+    def _clear_phase_timers(self):
+        for tid in self.phase_timers:
+            GLib.source_remove(tid)
+        self.phase_timers.clear()
+
+    def _set_filter(self, transport="auto"):
+        path = self.adapter_path or "/org/bluez/hci0"
+        filt = GLib.Variant("(a{sv})", ({"Transport": GLib.Variant("s", transport)} if transport else {},))
+        try:
+            _bt_bus().call_sync("org.bluez", path, "org.bluez.Adapter1", "SetDiscoveryFilter",
+                                filt, None, Gio.DBusCallFlags.NONE, 2000, None)
+        except Exception:  # noqa: BLE001
+            pass
 
     def on_power(self, sw, state):
+        if not state:
+            self.stop_scan()
         bg(lambda: sh("bluetoothctl", "power", "on" if state else "off"), lambda _: self.refresh())
         return False
 
-    def scan(self):
+    def toggle_scan(self):
         if self.scanning:
+            self.stop_scan()
             return
         self.scanning = True
-        self.scan_btn.set_label("Scanning…")
-        bg(lambda: sh("bluetoothctl", "--timeout", "12", "scan", "on", timeout=15), self.scan_done)
+        self.show_nearby = True
+        self.scan_btn.set_label("Stop scanning")
+        self.status.set_text("Scanning for nearby devices…")
 
-    def scan_done(self, _):
+        def start():
+            path = self.adapter_path or "/org/bluez/hci0"
+            try:
+                self._set_filter("auto")
+                _bt_bus().call_sync("org.bluez", path, "org.bluez.Adapter1",
+                                    "StartDiscovery", None, None, Gio.DBusCallFlags.NONE, 2500, None)
+                return True
+            except Exception:  # noqa: BLE001
+                pass
+            sh("bluetoothctl", "--timeout", "25", "scan", "on", timeout=27)
+            return False
+
+        bg(start, lambda _: self.refresh())
+        self._clear_phase_timers()
+        # Run a dedicated Classic BR/EDR pass mid-scan so headphones/speakers complete Remote Name Request
+        self.phase_timers.append(GLib.timeout_add_seconds(
+            6, lambda: (self.scanning and bg(lambda: self._set_filter("bredr")), False)[1]))
+        self.phase_timers.append(GLib.timeout_add_seconds(
+            13, lambda: (self.scanning and bg(lambda: self._set_filter("auto")), False)[1]))
+        if self.scan_timer:
+            GLib.source_remove(self.scan_timer)
+        self.scan_timer = GLib.timeout_add_seconds(25, lambda: (self.stop_scan(), False)[1])
+
+    def stop_scan_sync(self):
+        self._clear_phase_timers()
+        if not self.scanning or not self.adapter_path:
+            return
+        try:
+            _bt_bus().call_sync("org.bluez", self.adapter_path, "org.bluez.Adapter1",
+                                "StopDiscovery", None, None, Gio.DBusCallFlags.NONE, 1000, None)
+            self._set_filter("")
+        except Exception:  # noqa: BLE001
+            pass
+
+    def stop_scan(self):
+        self._clear_phase_timers()
+        if self.scan_timer:
+            GLib.source_remove(self.scan_timer)
+            self.scan_timer = 0
+        was = self.scanning
         self.scanning = False
         self.scan_btn.set_label("Scan for devices")
-        self.refresh()
+        if was and self.adapter_path:
+            path = self.adapter_path
+
+            def stop():
+                try:
+                    _bt_bus().call_sync("org.bluez", path, "org.bluez.Adapter1",
+                                        "StopDiscovery", None, None, Gio.DBusCallFlags.NONE, 2000, None)
+                    self._set_filter("")
+                except Exception:  # noqa: BLE001
+                    pass
+            bg(stop, lambda _: self.refresh())
+        elif self.last_data:
+            self.show(self.last_data)
 
     def refresh(self):
+        known = dict(self.known_names)
+
         def gather():
-            show = sh("bluetoothctl", "show")
-            powered = "Powered: yes" in show
-            devs = []
-            for line in sh("bluetoothctl", "devices").splitlines():
-                p = line.split(" ", 2)
-                if len(p) < 3:
-                    continue
-                mac, name = p[1], p[2]
-                info = sh("bluetoothctl", "info", mac)
-                g = lambda k: (re.search(rf"^\s*{k}: (.*)$", info, re.M) or [None, ""])[1]  # noqa: E731
-                bat = re.search(r"Battery Percentage: .*\((\d+)\)", info)
-                devs.append({"mac": mac, "name": g("Alias") or name, "paired": g("Paired") == "yes",
-                             "connected": g("Connected") == "yes", "icon": g("Icon"),
-                             "battery": bat.group(1) if bat else None})
-            devs.sort(key=lambda d: (not d["connected"], not d["paired"], d["name"].lower()))
-            cache_put("bluetooth", [powered, devs])
-            return powered, devs
+            powered, discovering, adapter_path, devs = _bt_gather(known)
+            cache_put("bluetooth", [powered, [d for d in devs if d["paired"] or d["connected"]]])
+            return powered, discovering, adapter_path, devs
         bg(gather, self.show)
 
+    def _add_device_row(self, d):
+        row = hbox(10)
+        row.add_css_class("row")
+        if d["connected"]:
+            row.add_css_class("active")
+        row.append(lbl(chr(BT_ICONS.get(d["icon"], 0xF00AF)), "icon"))
+        txt = vbox(0, hexpand=True)
+        txt.append(lbl(d["name"], ellipsize=3, max_width_chars=24))
+        sub = "Connected" if d["connected"] else ("Paired" if d["paired"] else "Available")
+        if not d.get("named", not _bt_is_mac(d["name"], d["mac"])):
+            sub += f" · {d['mac']}"
+        if d.get("battery"):
+            sub += f" · {d['battery']}%"
+        txt.append(lbl(sub, "dim"))
+        row.append(txt)
+        mac = d["mac"]
+        if d["connected"]:
+            row.append(btn("Disconnect", lambda m=mac: self.act("disconnect", m), "pillbtn"))
+        elif d["paired"]:
+            row.append(btn("Connect", lambda m=mac: self.act("connect", m), "pillbtn"))
+            row.append(btn(chr(0xF01B4), lambda m=mac: self.act("remove", m), "flat-btn"))
+        else:
+            row.append(btn("Pair", lambda m=mac: self.pair(m), "pillbtn"))
+        self.list.append(row)
+
     def show(self, res, live=True):
-        powered, devs = res
+        powered, discovering, adapter_path, devs = res
+        if adapter_path:
+            self.adapter_path = adapter_path
+        if discovering:
+            self.show_nearby = True
+
+        # Remember resolved names & discovered devices across scan passes so BlueZ's TemporaryTimeout doesn't wipe them
+        live_macs = set()
+        for d in devs:
+            mac = d["mac"]
+            live_macs.add(mac)
+            if d.get("real_name"):
+                self.known_names[mac] = d["real_name"]
+            elif mac in self.known_names:
+                d["real_name"] = self.known_names[mac]
+                d["name"] = self.known_names[mac]
+                d["named"] = True
+                d["pairable_candidate"] = True
+            self.seen_devices[mac] = d
+        if live:
+            for mac, prev in list(self.seen_devices.items()):
+                if mac not in live_macs and not prev.get("paired") and not prev.get("connected"):
+                    devs.append(prev)
+            devs.sort(key=lambda d: (not d["connected"], not d["paired"], not d.get("named", False),
+                                     not d.get("pairable_candidate", False),
+                                     -d.get("rssi", -999) if not d["paired"] else 0, d["name"].lower()))
+        self.last_data = (powered, discovering, self.adapter_path, devs)
+
         self.sw.handler_block_by_func(self.on_power)
         self.sw.set_active(powered)
         self.sw.handler_unblock_by_func(self.on_power)
+        self.scan_btn.set_sensitive(powered)
         clear(self.list)
         if not powered:
             self.status.set_text("Bluetooth is off")
             return
-        n = sum(d["connected"] for d in devs)
-        if not any(d["paired"] for d in devs) and not self.scanning:
+
+        mine = [d for d in devs if d["connected"] or d["paired"]]
+        # Auto-start scanning once when opening the panel if nothing is connected yet
+        if live and powered and not self.auto_scanned and not any(d["connected"] for d in mine) and not discovering:
+            self.auto_scanned = True
+            GLib.idle_add(lambda: (self.toggle_scan(), False)[1])
+
+        nearby_main = [d for d in devs if not d["connected"] and not d["paired"]
+                       and d.get("pairable_candidate", d.get("named", False))]
+        nearby_beacons = [d for d in devs if not d["connected"] and not d["paired"]
+                          and not d.get("pairable_candidate", d.get("named", False))]
+
+        n = sum(d["connected"] for d in mine)
+        if self.scanning or discovering:
+            self.status.set_text(f"{n} connected · scanning…" if n else "Scanning for nearby devices…")
+        else:
+            self.status.set_text(f"{n} connected" if n else "No device connected")
+
+        if mine:
+            self.list.append(lbl("MY DEVICES", "section"))
+            for d in mine:
+                self._add_device_row(d)
+
+        show_avail = self.show_nearby or self.scanning or discovering or bool(nearby_main)
+        if show_avail and (nearby_main or self.scanning or discovering or (self.show_unnamed and nearby_beacons)):
+            self.list.append(lbl("NEARBY DEVICES", "section"))
+            for d in nearby_main:
+                self._add_device_row(d)
+            if not nearby_main and not (self.show_unnamed and nearby_beacons):
+                self.list.append(lbl(
+                    "Searching for devices in pairing mode…" if (self.scanning or discovering)
+                    else "No pairable devices found nearby.\nPut your device in pairing mode and click Scan.", "dim"))
+            if nearby_beacons:
+                if self.show_unnamed:
+                    for d in nearby_beacons:
+                        self._add_device_row(d)
+                label = (f"Hide {len(nearby_beacons)} background beacons" if self.show_unnamed
+                         else f"Show {len(nearby_beacons)} background beacons")
+                toggle = btn(label, self.toggle_unnamed, "flat-btn")
+                toggle.set_halign(Gtk.Align.START)
+                self.list.append(toggle)
+        elif not mine:
             self.list.append(lbl("No paired devices yet.\nPut your device in pairing mode and click Scan.", "dim"))
-        self.status.set_text(f"{n} connected" if n else ("Scanning nearby…" if self.scanning else "No device connected"))
-        for d in devs:
-            if not d["paired"] and not self.scanning and not d["connected"]:
-                continue
-            row = hbox(10)
-            row.add_css_class("row")
-            if d["connected"]:
-                row.add_css_class("active")
-            row.append(lbl(chr(BT_ICONS.get(d["icon"], 0xF00AF)), "icon"))
-            txt = vbox(0, hexpand=True)
-            txt.append(lbl(d["name"], ellipsize=3, max_width_chars=22))
-            sub = "Connected" if d["connected"] else ("Paired" if d["paired"] else "Available")
-            if d["battery"]:
-                sub += f" · {d['battery']}%"
-            txt.append(lbl(sub, "dim"))
-            row.append(txt)
-            mac = d["mac"]
-            if d["connected"]:
-                row.append(btn("Disconnect", lambda m=mac: self.act("disconnect", m), "pillbtn"))
-            elif d["paired"]:
-                row.append(btn("Connect", lambda m=mac: self.act("connect", m), "pillbtn"))
-                row.append(btn(chr(0xF01B4), lambda m=mac: self.act("remove", m), "flat-btn"))
-            else:
-                row.append(btn("Pair", lambda m=mac: self.pair(m), "pillbtn"))
-            self.list.append(row)
+
+    def toggle_unnamed(self):
+        self.show_unnamed = not self.show_unnamed
+        if self.last_data:
+            self.show(self.last_data, live=False)
 
     def act(self, what, mac):
+        if what == "remove":
+            self.seen_devices.pop(mac, None)
+            self.known_names.pop(mac, None)
         self.status.set_text(f"{what.capitalize()}ing…")
         bg(lambda: sh("bluetoothctl", what, mac, timeout=20), lambda _: self.refresh())
 
     def pair(self, mac):
-        self.status.set_text("Pairing…")
-        bg(lambda: (sh("bluetoothctl", "pair", mac, timeout=25), sh("bluetoothctl", "trust", mac),
-                    sh("bluetoothctl", "connect", mac, timeout=20)), lambda _: self.refresh())
+        self.stop_scan()
+        self.status.set_text("Pairing & connecting…")
+        dev = self.seen_devices.get(mac) or {}
+        path = dev.get("path")
+
+        def do_pair():
+            if path:
+                try:
+                    bus = _bt_bus()
+                    try:
+                        bus.call_sync("org.bluez", path, "org.bluez.Device1", "Pair", None, None,
+                                      Gio.DBusCallFlags.NONE, 25000, None)
+                    except Exception as e:  # noqa: BLE001
+                        if "AlreadyExists" not in str(e):
+                            raise
+                    bus.call_sync("org.bluez", path, "org.freedesktop.DBus.Properties", "Set",
+                                  GLib.Variant("(ssv)", ("org.bluez.Device1", "Trusted", GLib.Variant("b", True))),
+                                  None, Gio.DBusCallFlags.NONE, 3000, None)
+                    bus.call_sync("org.bluez", path, "org.bluez.Device1", "Connect", None, None,
+                                  Gio.DBusCallFlags.NONE, 20000, None)
+                    return
+                except Exception:  # noqa: BLE001
+                    pass
+            sh("bluetoothctl", "--agent", "NoInputNoOutput", "pair", mac, timeout=25)
+            sh("bluetoothctl", "trust", mac)
+            sh("bluetoothctl", "connect", mac, timeout=20)
+
+        bg(do_pair, lambda _: self.refresh())
 
 
 # =========================================================================== network
@@ -1059,9 +1537,16 @@ PANELS = {"calendar": (CalendarPanel, "center"), "bluetooth": (BluetoothPanel, "
           "media": (MediaPanel, "center")}
 
 app = None
+ON_CLOSE = []
 
 
 def app_quit(*_):
+    for fn in list(ON_CLOSE):
+        try:
+            fn()
+        except Exception:  # noqa: BLE001
+            pass
+    ON_CLOSE.clear()
     try:
         if open(PIDF).read().split()[0] == str(os.getpid()):
             os.remove(PIDF)

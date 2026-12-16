@@ -4,3 +4,6 @@ build/
 out/
 __pycache__/
 *.pyc
+
+# website lives locally here and is deployed separately (not pushed to enishi-os GitHub)
+site/

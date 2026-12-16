@@ -45,8 +45,17 @@ prepare_img() {
     echo "$out"
 }
 
+ALLOW_NSFW="$(cfg allow_nsfw)"; ALLOW_NSFW="${ALLOW_NSFW:-false}"
 is_video() { [[ "${1,,}" =~ $VIDEO_RE ]]; }
-list_walls() { find -L "$FOLDER" -maxdepth 2 -type f | grep -iE "$VIDEO_RE|$IMG_RE" | sort; }
+list_walls() {
+    local list
+    list="$(find -L "$FOLDER" -maxdepth 2 -type f | grep -iE "$VIDEO_RE|$IMG_RE" | sort)"
+    if [ "$ALLOW_NSFW" != "true" ]; then
+        printf '%s\n' "$list" | grep -ivE '(^|/)nsfw[-_]|-nsfw-'
+    else
+        printf '%s\n' "$list"
+    fi
+}
 
 ensure_daemon() { pidof awww-daemon >/dev/null || { setsid -f awww-daemon >/dev/null 2>&1; sleep 0.7; }; }
 
@@ -83,9 +92,14 @@ theme_source() {
 apply_theme() {
     local src; src="$(theme_source "$1")"
     local lock; is_video "$1" && lock="$src" || lock="$(prepare_img "$1")"
-    magick "$lock" -resize 1920x1080^ -gravity center -extent 1920x1080 "png:$LOCKBG" 2>/dev/null & local mpid=$!
-    "$HOME/.local/bin/desktopctl" colors "$src"     # dynamic theme: colors from image; static theme: keeps palette
-    wait "$mpid"
+    magick "$lock" -resize 1920x1080^ -gravity center -extent 1920x1080 "png:${LOCKBG}.tmp" 2>/dev/null & local mpid=$!
+    "$HOME/.local/bin/desktopctl" colors "$src" --no-greeter     # dynamic theme: colors from image; static theme: keeps palette
+    if wait "$mpid" && [ -s "${LOCKBG}.tmp" ]; then
+        mv -f "${LOCKBG}.tmp" "$LOCKBG"
+    else
+        rm -f "${LOCKBG}.tmp"
+    fi
+    "$HOME/.local/bin/desktopctl" greeter >/dev/null 2>&1 || true
 }
 
 set_wall() {

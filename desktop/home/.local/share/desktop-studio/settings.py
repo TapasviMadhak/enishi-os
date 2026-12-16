@@ -326,7 +326,7 @@ import gi  # noqa: E402
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
 START = sys.argv[1] if len(sys.argv) > 1 else "performance"
 
@@ -1034,6 +1034,19 @@ class Settings(Adw.ApplicationWindow):
         bt = Adw.PreferencesGroup(title="Bluetooth")
         on = "Powered: yes" in run("bluetoothctl", "show").stdout
         bt.add(switch("Bluetooth", None, on, lambda v: bg(lambda: run("bluetoothctl", "power", "on" if v else "off"))))
+        bt_conn = []
+        try:
+            bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+            objs = bus.call_sync("org.bluez", "/", "org.freedesktop.DBus.ObjectManager",
+                                 "GetManagedObjects", None, GLib.VariantType("(a{oa{sa{sv}}})"),
+                                 Gio.DBusCallFlags.NONE, 2000, None).unpack()[0]
+            for ifaces in objs.values():
+                d = ifaces.get("org.bluez.Device1")
+                if d and d.get("Connected"):
+                    bt_conn.append(str(d.get("Alias") or d.get("Name") or d.get("Address") or ""))
+        except Exception:  # noqa: BLE001
+            pass
+        bt.add(Adw.ActionRow(title="Connected to", subtitle=", ".join(bt_conn) if bt_conn else "Not connected"))
         b3 = Adw.ButtonRow(title="Devices…")
         b3.connect("activated", lambda *_: subprocess.Popen([os.path.join(BIN, "panel"), "bluetooth"]))
         bt.add(b3)

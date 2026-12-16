@@ -9,10 +9,17 @@
 
 <p align="center">
   <b>CachyOS speed · a hand-made Hyprland desktop · one-key Gaming mode on any PC</b><br>
-  Free and open source. <a href="https://github.com/TapasviMadhak/enishi-os/releases/latest">Download</a>
+  Free and open source. <a href="https://enishi.tapasvimadhak.works">Website</a> · <a href="https://github.com/TapasviMadhak/enishi-os/releases/latest">Download</a>
 </p>
 
-<p align="center"><img src="assets/screenshots/desktop.jpg" width="820" alt="The Enishi OS desktop: fastfetch and the Appearance studio"></p>
+<p align="center"><img src="assets/screenshots/desktop.jpg" width="820" alt="The Enishi OS desktop with widgets, dynamic colors and desktop pets"></p>
+
+<p align="center">
+  <img src="assets/screenshots/pixel-world.jpg" width="405" alt="Enishi OS — Pixel World with Washi paper widgets">
+  <img src="assets/screenshots/kanagawa-wave.jpg" width="405" alt="Enishi OS — Great Wave with Kanagawa theme and Kanji clock"><br>
+  <img src="assets/screenshots/rainy-market.jpg" width="405" alt="Enishi OS — Live Rainy Market video wallpaper with side rail">
+  <img src="assets/screenshots/ferrari-rain.jpg" width="405" alt="Enishi OS — Live Ferrari rain wallpaper with Red August theme">
+</p>
 
 Enishi OS is **CachyOS** with a ready-made desktop on top. CachyOS is an
 Arch-based system with kernels and packages tuned for speed, and its gaming stack (Steam, Proton,
@@ -33,9 +40,12 @@ together: the people you were meant to meet. It is often pictured as the *red th
 | | |
 |---|---|
 | 🎮 **Gaming mode** (`SUPER+SHIFT+G`) | Fastest performance profile, no animations/blur, Do Not Disturb, paused video wallpaper, screen never sleeps. Turns itself on for any game started with `gamemoderun %command%` and off when it quits. |
+| 🕹 **EZ Game Setup** (`game-setup`) | Native GTK4 installer & library manager for Windows game `setup.exe` installers (including **FitGirl Repack** & **DODI Repack**). Automates Wine prefix setup, detects the installed game `.exe` and Steam AppID, configures `umu-run` + Proton + hybrid NVIDIA offload, and creates both a terminal command (`~/.local/bin/<game>`) and an App Grid shortcut with automatic Gaming mode & workspace switching. |
+| 🐾 **Desktop pets ([Overpaws](https://github.com/TapasviMadhak/overpaws))** | Built-in pixel-art companions (**Coco**, **Mochi**, and **Yuzu**) in *Appearance → Pets* — one tiny Python process (~60 MB RAM, 1–2% CPU) that follows your cursor, naps, plays fetch, and hides automatically in Gaming mode. Also available standalone for any Linux distro at [TapasviMadhak/overpaws](https://github.com/TapasviMadhak/overpaws). |
+| 🖼 **Wallpaper Engine** (`SUPER+SHIFT+W`) | Browse, search, and download static 4K & live video wallpapers right inside the app from multiple free sources (Wallhaven, DesktopHut, MotionBGs, Yande.re, Wikimedia), with multi-select bulk delete and automatic desktop re-theming. |
 | 🔋 **Performance + battery** | Silent / Balanced / Performance / Gaming modes and a battery charge limit (stop at 80 % for a longer battery life), in Settings → Performance and Power. |
-| ⛩ **Enishi apps** | Settings, Appearance studio (themes, bar styles, fonts, desktop widgets, lock screen layouts), app grid, bar panels (media, sound, Wi-Fi, Bluetooth, calendar, system), wallpaper engine with video wallpapers, shortcut editor, desktop pets. |
-| 🕰 **Widgets + lock screen** | Clock (stacked, digital, analog, rings, words, kanji 九時半…), system and gaming stats, now playing, weather, calendar and a sticky note, in 7 styles from glass to washi paper. They only show on an empty desktop, never over your apps. The lock screen has 5 layouts: Centered, Poster, Kanji, Card and Minimal. |
+| ⛩ **Enishi apps** | Settings, Appearance studio (themes, bar styles, fonts, desktop widgets, lock screen layouts), app grid, bar panels (media, sound, Wi-Fi, Bluetooth, calendar, system), Wallpaper Engine, EZ Game Setup, shortcut editor, and desktop pets. |
+| 🕰 **Widgets + lock screen** | Clock (stacked, digital, analog, rings, words, kanji 九時半…), system and gaming stats, now playing, weather, calendar and a sticky note, in 7 styles from glass to washi paper. They only show on an empty desktop, never over your apps. The lock screen has 5 layouts (Centered, Poster, Kanji, Card, Minimal) with automatic greeter & wallpaper sync. |
 | 🎨 **Dynamic colors** | The whole desktop recolors itself from your wallpaper (matugen), or pick one of 25 themes. |
 | ⚡ **CachyOS underneath** | BORE-scheduler kernels, x86-64-v3/v4 optimized packages, proton-cachyos, NVIDIA drivers set up by the installer. |
 

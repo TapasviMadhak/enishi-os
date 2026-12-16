@@ -8,6 +8,7 @@
   desktopctl font bar|term|ui <key>      bar+notifications+launcher+lock font / terminal font / app font
   desktopctl fonts               fonts as json (installed or not)
   desktopctl lock [layout]       rebuild the lock screen (center, side, kanji, card, minimal)
+  desktopctl greeter             sync current theme, font & wallpaper to the login screen (noctalia-greeter)
   desktopctl colors [image]      regenerate colors (called by the wallpaper backend)
   desktopctl build               rebuild waybar config from current settings
   desktopctl reload              reload all themed apps
@@ -239,7 +240,7 @@ def apply_fonts():
     run("gsettings", "set", "org.gnome.desktop.interface", "monospace-font-name", f"{term} 10")
     os.makedirs(CACHE, exist_ok=True)
     json.dump({"bar": bar, "icon": icon, "term": term, "ui": ui}, open(os.path.join(CACHE, "fonts.json"), "w"))
-    build_lock()             # the lock screen uses the desktop font
+    build_lock()             # the lock screen (and boot greeter) use the desktop font
     run("pkill", "-SIGUSR1", "-x", "kitty")        # kitty reloads its config
     run("swaync-client", "-rs")
 
@@ -368,7 +369,131 @@ def make_logo():
         "-fill", col, "-colorize", "100", LOGO)
 
 
-def reload_all():
+def read_colors():
+    cols = {}
+    try:
+        for line in open(os.path.join(WAYBAR, "colors.css")):
+            if line.startswith("@define-color "):
+                parts = line.split()
+                if len(parts) >= 3:
+                    cols[parts[1]] = parts[2].rstrip(";")
+    except OSError:
+        pass
+    return cols
+
+
+def sync_greeter():
+    """Sync the active theme palette, font and lock-screen wallpaper into noctalia-greeter (boot login screen)."""
+    if not (os.path.exists("/usr/bin/noctalia-greeter-apply-appearance")
+            and os.path.exists("/usr/local/bin/desktop-admin")):
+        return False
+    cols = read_colors()
+    if not cols.get("primary") or not cols.get("surface"):
+        return False
+
+    def col(key, fallback):
+        v = cols.get(key, fallback)
+        return v if v.startswith("#") and len(v) == 7 else fallback
+
+    palette = {
+        "primary": col("primary", "#e5383b"),
+        "on_primary": col("on_primary", "#120b0e"),
+        "secondary": col("secondary", "#c4b4b8"),
+        "on_secondary": col("on_secondary", "#120b0e"),
+        "tertiary": col("tertiary", "#f5b841"),
+        "on_tertiary": col("on_tertiary", "#120b0e"),
+        "error": col("error", "#e5534b"),
+        "on_error": col("on_error", "#120b0e"),
+        "surface": col("surface", "#120b0e"),
+        "on_surface": col("on_surface", "#fff1dc"),
+        "surface_variant": col("surface_container_high", col("surface_container", "#24161b")),
+        "on_surface_variant": col("on_surface_variant", "#b4aea2"),
+        "outline": col("outline", "#6a665f"),
+        "shadow": col("shadow", "#000000"),
+        "hover": col("primary_container", col("surface_container_highest", "#2e2024")),
+        "on_hover": col("on_primary_container", col("on_surface", "#fff1dc")),
+    }
+
+    light = wall_conf().get("mode") == "light" and load()["theme"] == "dynamic"
+    theme_mode = "light" if light else "dark"
+    ui_font = current_fonts()["ui"].replace("\\", "\\\\").replace('"', '\\"')
+
+    # Follow Appearance → Lock screen choices for background, blur and dim
+    lock_conf = {}
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import lockscreen
+        lock_conf = lockscreen.load()
+    except Exception:  # noqa: BLE001
+        pass
+
+    bg_mode = lock_conf.get("background", "wallpaper")
+    blur_val = {"off": 0.0, "light": 0.15, "medium": 0.35, "strong": 0.60}.get(lock_conf.get("blur", "medium"), 0.35)
+    try:
+        dim = float(lock_conf.get("dim", 0.6))
+    except (TypeError, ValueError):
+        dim = 0.6
+    tint_val = max(0.0, min(0.70, round(1.0 - dim, 2)))
+
+    stage = tempfile.mkdtemp(prefix="enishi-greeter-", dir="/tmp")
+    try:
+        wall_block = ""
+        if bg_mode == "color":
+            wall_block = (
+                "\n[appearance.wallpaper]\n"
+                f'path = "color:{palette["surface"]}"\n'
+                'fill_mode = "crop"\n'
+            )
+        else:
+            src_img = ""
+            if bg_mode == "image" and os.path.isfile(lock_conf.get("image", "")):
+                src_img = lock_conf["image"]
+            else:
+                lockbg = os.path.join(HOME, ".cache/current_wallpaper")
+                if os.path.isfile(lockbg) and os.path.getsize(lockbg) > 0:
+                    src_img = lockbg
+                else:
+                    cw = current_wallpaper()
+                    if cw and os.path.isfile(cw):
+                        src_img = cw
+            if src_img:
+                staged_wall = os.path.join(stage, "wallpaper.png")
+                if src_img.lower().endswith(".png") or src_img.endswith("current_wallpaper"):
+                    shutil.copyfile(src_img, staged_wall)
+                else:
+                    r = run("magick", f"{src_img}[0]", "-resize", "1920x1080^", "-gravity", "center",
+                            "-extent", "1920x1080", f"png:{staged_wall}")
+                    if r.returncode != 0:
+                        shutil.copyfile(src_img, staged_wall)
+                if os.path.isfile(staged_wall) and os.path.getsize(staged_wall) > 0:
+                    wall_block = (
+                        "\n[appearance.wallpaper]\n"
+                        'path = "/var/lib/noctalia-greeter/wallpaper.png"\n'
+                        'fill_mode = "crop"\n'
+                        f"blur = {blur_val:.2f}\n"
+                        f"tint = {tint_val:.2f}\n"
+                    )
+
+        lines = [
+            "[appearance]",
+            'scheme = "Synced"',
+            f'theme_mode = "{theme_mode}"',
+            f'font_family = "{ui_font}"',
+            "",
+            "[appearance.palette]",
+            *[f'{k} = "{v}"' for k, v in palette.items()],
+        ]
+        toml_text = "\n".join(lines) + "\n" + wall_block
+        with open(os.path.join(stage, "sync.toml"), "w") as f:
+            f.write(toml_text)
+
+        res = run("sudo", "-n", "/usr/local/bin/desktop-admin", "greeter-sync", stage)
+        return res.returncode == 0
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
+
+
+def reload_all(greeter=True):
     make_logo()
     run("hyprctl", "reload")
     run("swaync-client", "-rs")
@@ -378,6 +503,8 @@ def reload_all():
     run("gsettings", "set", "org.gnome.desktop.interface", "gtk-theme", "adw-gtk3" if not light else "adw-gtk3-dark")
     run("gsettings", "set", "org.gnome.desktop.interface", "gtk-theme", "adw-gtk3" if light else "adw-gtk3-dark")
     restart_waybar()
+    if greeter:
+        sync_greeter()
 
 
 def restart_waybar():
@@ -845,7 +972,9 @@ def main(argv):
         print(json.dumps({"features": FEATURES, "hidden": s.get("hidden_modules", [])}))
     elif cmd == "colors":
         generate_colors(args[0] if args else None)
-        reload_all()
+        reload_all(greeter="--no-greeter" not in args)
+    elif cmd == "greeter":
+        return 0 if sync_greeter() else 1
     elif cmd == "build":
         build_waybar()
         make_logo()

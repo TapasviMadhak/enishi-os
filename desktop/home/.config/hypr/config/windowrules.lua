@@ -132,6 +132,7 @@ hl.window_rule({ match = { class = "^(dev\\.local\\.Wallpapers)$" }, float = tru
 hl.window_rule({ match = { class = "^(io\\.missioncenter\\.MissionCenter)$" }, float = true, center = true, size = { "monitor_w*0.70", "monitor_h*0.75" } })
 hl.layer_rule({ name = "desktop-panel", match = { namespace = "^desktop-panel$" }, blur = true, ignore_alpha = 0.3 })
 hl.window_rule({ match = { class = "^(dev\\.local\\.Welcome)$" }, float = true, center = true, size = { 680, 720 } })
+hl.window_rule({ match = { class = "^(dev\\.local\\.GameSetup)$" }, float = true, center = true, size = { 760, 720 } })
 hl.window_rule({ match = { class = "^(enishi-modules)$" }, float = true, center = true, size = { 900, 560 } })
 hl.window_rule({ match = { class = "^(dev\\.local\\.Appearance)$" }, float = true, center = true, size = { "monitor_w*0.62", "monitor_h*0.78" } })
 hl.window_rule({ match = { class = "^(updates)$" }, float = true, center = true, size = { "monitor_w*0.5", "monitor_h*0.55" } })
