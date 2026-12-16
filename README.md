@@ -138,6 +138,10 @@ tools/               wallpaper generator, import script for the maintainer's own
 - [Hyprland](https://hypr.land), Waybar, SwayNC, rofi, matugen, awww, mpvpaper and many more.
 - Enishi OS code: GPL-3.0 (see `LICENSE`). Wallpapers and logo: CC BY 4.0, © Tapasvi Madhak.
 
-## About
+## Contributing & About
 
-Enishi OS is made by **Tapasvi Madhak**: [tapasvimadhak.works](https://tapasvimadhak.works) · [GitHub](https://github.com/TapasviMadhak)
+Enishi OS is an open-source project built in my free time — please feel free to contribute, open pull requests, and [report any issues](https://github.com/TapasviMadhak/enishi-os/issues) you may find!
+
+See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) and [SECURITY.md](SECURITY.md) for community and security guidelines.
+
+Made by **Tapasvi Madhak**: [tapasvimadhak.works](https://tapasvimadhak.works) · [GitHub](https://github.com/TapasviMadhak)
