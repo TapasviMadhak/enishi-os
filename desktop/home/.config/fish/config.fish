@@ -41,6 +41,16 @@ if status is-interactive
         end
         rm -f -- "$tmp"
     end
+
+    # Launch GUI apps in their own app.slice scope so task manager (Mission Center) shows them under Apps
+    function app --description 'Launch command in its own app.slice scope'
+        uwsm app -s app.slice -- $argv >/dev/null 2>&1 &
+        disown 2>/dev/null
+    end
+    if test -x ~/.local/bin/fish-gui-apps
+        ~/.local/bin/fish-gui-apps
+        test -f ~/.cache/fish/gui-apps.fish; and source ~/.cache/fish/gui-apps.fish
+    end
 end
 
 function fish_greeting

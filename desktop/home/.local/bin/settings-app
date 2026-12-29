@@ -1,3 +1,4 @@
 #!/usr/bin/env bash
 # Settings (SUPER+comma).  settings-app [performance|power|display|sound|input|network|notifications|appearance|about]
+export GSK_RENDERER="${GSK_RENDERER:-cairo}"
 exec python3 "$HOME/.local/share/desktop-studio/settings.py" "$@"

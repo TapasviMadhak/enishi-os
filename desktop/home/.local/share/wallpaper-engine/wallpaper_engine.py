@@ -330,21 +330,34 @@ class Window(Adw.ApplicationWindow):
 
         tv.add_top_bar(hb)
 
-        # Main view stack: Library vs Discover
+        # Main view stack: Library vs Discover (Discover & Settings built lazily on first open)
         self.main_stack = Gtk.Stack()
         self.main_stack.add_named(self.build_library_view(), "library")
-        self.main_stack.add_named(self.build_discover_view(), "discover")
+        self._discover_built = False
+        self._settings_built = False
         tv.set_content(self.main_stack)
 
         self.split.set_content(tv)
-        self.split.set_sidebar(self.build_settings())
+        if os.environ.get("WE_SETTINGS") == "1":
+            self._ensure_settings()
+        self.split.connect("notify::show-sidebar", lambda sp, _p: sp.get_show_sidebar() and self._ensure_settings())
         self.toasts.set_child(self.split)
         self.set_content(self.toasts)
 
         kc = Gtk.EventControllerKey()
         kc.connect("key-pressed", self.on_key_pressed)
         self.add_controller(kc)
-        self.reload()
+        GLib.idle_add(lambda: (self.reload(), False)[1])
+
+    def _ensure_discover(self):
+        if not self._discover_built:
+            self._discover_built = True
+            self.main_stack.add_named(self.build_discover_view(), "discover")
+
+    def _ensure_settings(self):
+        if not self._settings_built:
+            self._settings_built = True
+            self.split.set_sidebar(self.build_settings())
 
     def on_key_pressed(self, _c, kv, *_):
         if kv == Gdk.KEY_Escape:
@@ -472,6 +485,8 @@ class Window(Adw.ApplicationWindow):
 
     def on_discover_toggled(self, btn):
         active = btn.get_active()
+        if active:
+            self._ensure_discover()
         self.main_stack.set_visible_child_name("discover" if active else "library")
         self.title_stack.set_visible_child_name("discover" if active else "library")
         for w in (self.add_btn, self.rnd_btn, self.fld_btn, self.select_btn):
@@ -725,10 +740,11 @@ class Window(Adw.ApplicationWindow):
         # Update local library filter immediately
         self.apply_filter()
         # Update Discover purity selector visibility & refresh if Discover is open
-        sid = self._current_source_id()
-        self.purity_drop.set_visible(allow and sid in ("wallhaven", "yandere"))
-        if not allow:
-            self.purity_drop.set_selected(1)  # SFW
+        if self._discover_built:
+            sid = self._current_source_id()
+            self.purity_drop.set_visible(allow and sid in ("wallhaven", "yandere"))
+            if not allow:
+                self.purity_drop.set_selected(1)  # SFW
         if self.discover_btn.get_active():
             self.start_discover(reset=True)
         self.toast("NSFW content enabled" if allow else "NSFW content hidden")
@@ -907,9 +923,11 @@ class Window(Adw.ApplicationWindow):
         threading.Thread(target=self.make_thumbs, args=(list(self.cards),), daemon=True).start()
 
     def make_thumbs(self, cards):
-        for card in cards:
+        def work(card):
             t = thumb_for(card.path)
             GLib.idle_add(card.set_thumb, t)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(work, cards))
 
     def fit_columns(self, widget, _clock):
         """As many ~230px columns as the visible width allows (sidebar open or not); never overflow."""

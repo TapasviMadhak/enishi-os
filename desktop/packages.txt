@@ -31,6 +31,10 @@ python-psutil
 gtk4
 gtk4-layer-shell
 libadwaita
+json-glib
+gcc
+make
+pkgconf
 jq
 socat
 pacman-contrib

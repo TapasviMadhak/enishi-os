@@ -161,7 +161,8 @@ def write_hypridle(s):
              "general {",
              "    lock_cmd = pidof hyprlock || hyprlock",
              "    before_sleep_cmd = loginctl lock-session",
-             "    after_sleep_cmd = hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'",
+             "    after_sleep_cmd = sleep 1 && hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'",
+             "    inhibit_sleep = 3",
              "}", ""]
     for src, label in (("ac", "plugged in"), ("bat", "on battery")):
         for act, alabel in ACTIONS:

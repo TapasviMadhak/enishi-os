@@ -448,7 +448,7 @@ class Launcher:
     def launch(self, a):
         self.usage[a.get_id()] = self.usage.get(a.get_id(), 0) + 1
         save_json(USAGE, self.usage)
-        subprocess.Popen(["uwsm", "app", "--", a.get_id()], start_new_session=True,
+        subprocess.Popen(["uwsm", "app", "-s", "app.slice", "--", a.get_id()], start_new_session=True,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.quit()
 

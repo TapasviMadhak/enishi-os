@@ -25,10 +25,24 @@ def read(p, d=""):
     try: return open(p).read().strip()
     except OSError: return d
 
+_conf_cache = None
+_conf_mtime = -1.0
+_CONF_PATH = f"{HOME}/.config/desktop-studio/settings.json"
+_DEFAULTS = {"warn": 20, "critical": 8, "critical_action": "suspend", "leave_gaming_on_battery": True}
+
 def conf():
-    try: p = json.load(open(f"{HOME}/.config/desktop-studio/settings.json")).get("power", {})
-    except Exception: p = {}
-    return {"warn": 20, "critical": 8, "critical_action": "suspend", "leave_gaming_on_battery": True, **p}
+    global _conf_cache, _conf_mtime
+    try:
+        mt = os.stat(_CONF_PATH).st_mtime
+        if mt == _conf_mtime and _conf_cache is not None:
+            return _conf_cache
+        with open(_CONF_PATH) as f:
+            p = json.load(f).get("power", {})
+        _conf_mtime = mt
+        _conf_cache = {**_DEFAULTS, **p}
+        return _conf_cache
+    except Exception:
+        return _conf_cache if _conf_cache is not None else _DEFAULTS
 
 def notify(*a): subprocess.run(["notify-send", *a])
 

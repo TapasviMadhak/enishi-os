@@ -1,3 +1,12 @@
 #!/usr/bin/env bash
 # App grid with categories (toggle). Options: ⚙ button inside.
+# Uses native C binary desktop-launcher when available; set LAUNCHER_PYTHON=1 to use launcher.py.
+export GSK_RENDERER="${GSK_RENDERER:-cairo}"
+if [ "${LAUNCHER_PYTHON:-0}" != "1" ]; then
+    if [ -x "$HOME/.local/bin/desktop-launcher" ]; then
+        LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so exec "$HOME/.local/bin/desktop-launcher" "$@"
+    elif BIN=$(command -v desktop-launcher 2>/dev/null); then
+        LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so exec "$BIN" "$@"
+    fi
+fi
 LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so exec python3 "$HOME/.local/share/desktop-studio/launcher.py" "$@"

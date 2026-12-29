@@ -6,7 +6,7 @@
    "desc": "Terminal (kitty)",
    "keys": "SUPER + Return",
    "type": "exec",
-   "command": "uwsm app -- kitty",
+   "command": "uwsm app -s app.slice -- kitty.desktop",
    "flags": []
   },
   {
@@ -14,7 +14,7 @@
    "desc": "Browser (Brave)",
    "keys": "SUPER + W",
    "type": "exec",
-   "command": "uwsm app -- brave",
+   "command": "uwsm app -s app.slice -- brave-browser.desktop",
    "flags": []
   },
   {
@@ -22,7 +22,7 @@
    "desc": "Browser (Brave)",
    "keys": "SUPER + B",
    "type": "exec",
-   "command": "uwsm app -- brave",
+   "command": "uwsm app -s app.slice -- brave-browser.desktop",
    "flags": []
   },
   {
@@ -30,7 +30,7 @@
    "desc": "File manager (Dolphin)",
    "keys": "SUPER + E",
    "type": "exec",
-   "command": "uwsm app -- dolphin",
+   "command": "uwsm app -s app.slice -- org.kde.dolphin.desktop",
    "flags": []
   },
   {
@@ -38,7 +38,7 @@
    "desc": "Terminal file manager (yazi)",
    "keys": "SUPER + SHIFT + E",
    "type": "exec",
-   "command": "uwsm app -- kitty --class yazi -e yazi",
+   "command": "uwsm app -s app.slice -- kitty --class yazi -e yazi",
    "flags": []
   },
   {
@@ -46,7 +46,7 @@
    "desc": "Text editor",
    "keys": "SUPER + T",
    "type": "exec",
-   "command": "uwsm app -- gnome-text-editor --new-window",
+   "command": "uwsm app -s app.slice -- gnome-text-editor --new-window",
    "flags": []
   },
   {
@@ -78,7 +78,7 @@
    "desc": "Calculator",
    "keys": "SUPER + C",
    "type": "exec",
-   "command": "uwsm app -- gnome-calculator",
+   "command": "uwsm app -s app.slice -- org.gnome.Calculator.desktop",
    "flags": []
   },
   {
@@ -86,7 +86,7 @@
    "desc": "Calculator",
    "keys": "XF86Calculator",
    "type": "exec",
-   "command": "uwsm app -- gnome-calculator",
+   "command": "uwsm app -s app.slice -- org.gnome.Calculator.desktop",
    "flags": []
   },
   {
@@ -94,7 +94,7 @@
    "desc": "Task manager (Mission Center)",
    "keys": "CONTROL + SHIFT + Escape",
    "type": "exec",
-   "command": "uwsm app -- missioncenter",
+   "command": "uwsm app -s app.slice -- io.missioncenter.MissionCenter.desktop",
    "flags": []
   },
   {
@@ -102,7 +102,7 @@
    "desc": "btop",
    "keys": "SUPER + CONTROL + Escape",
    "type": "exec",
-   "command": "uwsm app -- kitty --class btop -e btop",
+   "command": "uwsm app -s app.slice -- kitty --class btop -e btop",
    "flags": []
   },
   {
@@ -110,7 +110,7 @@
    "desc": "App launcher (search)",
    "keys": "SUPER + Space",
    "type": "exec",
-   "command": "pkill -x rofi || rofi -show drun",
+   "command": "pkill -x rofi || rofi -show drun -run-command 'uwsm app -s app.slice -- {cmd}'",
    "flags": []
   },
   {
@@ -126,7 +126,7 @@
    "desc": "Run command",
    "keys": "SUPER + R",
    "type": "exec",
-   "command": "pkill -x rofi || rofi -show run",
+   "command": "pkill -x rofi || rofi -show run -run-command 'uwsm app -s app.slice -- {cmd}'",
    "flags": []
   },
   {
@@ -283,7 +283,7 @@
   },
   {
    "category": "Screenshots",
-   "desc": "Region → file + clipboard",
+   "desc": "Region \u2192 file + clipboard",
    "keys": "Print",
    "type": "exec",
    "command": "hyprshot -m region -o ~/Pictures/Screenshots",
@@ -291,7 +291,7 @@
   },
   {
    "category": "Screenshots",
-   "desc": "Screen → file + clipboard",
+   "desc": "Screen \u2192 file + clipboard",
    "keys": "SHIFT + Print",
    "type": "exec",
    "command": "hyprshot -m output -m active -o ~/Pictures/Screenshots",
@@ -299,7 +299,7 @@
   },
   {
    "category": "Screenshots",
-   "desc": "Window → file + clipboard",
+   "desc": "Window \u2192 file + clipboard",
    "keys": "SUPER + Print",
    "type": "exec",
    "command": "hyprshot -m window -o ~/Pictures/Screenshots",
@@ -307,7 +307,7 @@
   },
   {
    "category": "Screenshots",
-   "desc": "Region → annotate (swappy)",
+   "desc": "Region \u2192 annotate (swappy)",
    "keys": "SUPER + SHIFT + S",
    "type": "exec",
    "command": "hyprshot -m region --raw | swappy -f -",

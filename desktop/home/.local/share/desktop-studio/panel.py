@@ -43,7 +43,166 @@ gi.require_version("Gtk4LayerShell", "1.0")
 from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
 from gi.repository import Gtk4LayerShell as LS  # noqa: E402
 
-import psutil  # noqa: E402
+# Fast /proc and /sys readers (replaces slow psutil import and double scans)
+_PAGE_SIZE = os.sysconf("SC_PAGE_SIZE")
+_CLK_TCK = os.sysconf("SC_CLK_TCK")
+_NCPU = os.cpu_count() or 1
+
+
+def _read_text(path, default=""):
+    try:
+        with open(path) as f:
+            return f.read()
+    except OSError:
+        return default
+
+
+def _proc_cpu_totals():
+    line = _read_text("/proc/stat").split("\n", 1)[0]
+    parts = line.split()
+    if len(parts) < 5 or parts[0] != "cpu":
+        return 0, 0
+    vals = [int(x) for x in parts[1:9]]
+    total = sum(vals)
+    idle = vals[3] + (vals[4] if len(vals) > 4 else 0)
+    return total, idle
+
+
+def _proc_meminfo():
+    info = {}
+    for line in _read_text("/proc/meminfo").splitlines():
+        p = line.split()
+        if len(p) >= 2:
+            info[p[0].rstrip(":")] = int(p[1]) * 1024
+    return info
+
+
+def _cpu_freq_ghz():
+    txt = _read_text("/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq").strip()
+    if txt:
+        try:
+            return int(txt) / 1e6
+        except ValueError:
+            pass
+    for line in _read_text("/proc/cpuinfo").splitlines():
+        if line.startswith("cpu MHz"):
+            try:
+                return float(line.split(":", 1)[1]) / 1000.0
+            except ValueError:
+                pass
+    return 0.0
+
+
+def _coretemp():
+    base = "/sys/devices/platform/coretemp.0/hwmon"
+    try:
+        for h in os.listdir(base):
+            v = _read_text(os.path.join(base, h, "temp1_input")).strip()
+            if v:
+                return int(v) / 1000.0
+    except OSError:
+        pass
+    try:
+        for h in sorted(os.listdir("/sys/class/hwmon")):
+            d = os.path.join("/sys/class/hwmon", h)
+            name = _read_text(os.path.join(d, "name")).strip()
+            if name in ("coretemp", "k10temp", "zenpower", "cpu_thermal", "acpitz"):
+                v = _read_text(os.path.join(d, "temp1_input")).strip()
+                if v:
+                    return int(v) / 1000.0
+    except OSError:
+        pass
+    return None
+
+
+def _battery_info():
+    ps = "/sys/class/power_supply"
+    try:
+        for name in sorted(os.listdir(ps)):
+            d = os.path.join(ps, name)
+            if _read_text(f"{d}/type").strip() != "Battery":
+                continue
+            cap = _read_text(f"{d}/capacity").strip()
+            if not cap:
+                continue
+            status = _read_text(f"{d}/status").strip()
+            plugged = status in ("Charging", "Full", "Not charging")
+            return float(cap), plugged
+    except OSError:
+        pass
+    return None
+
+
+def _uptime_sec():
+    try:
+        return float(_read_text("/proc/uptime").split()[0])
+    except (ValueError, IndexError):
+        return 0.0
+
+
+def _scan_procs(my_uid, me_pid):
+    """Single-pass /proc scan returning {pid: (name, cpu_ticks, rss_bytes)} for current user."""
+    out = {}
+    try:
+        entries = os.listdir("/proc")
+    except OSError:
+        return out
+    for entry in entries:
+        if not entry.isdigit():
+            continue
+        pid = int(entry)
+        if pid == me_pid:
+            continue
+        pdir = f"/proc/{entry}"
+        try:
+            if os.stat(pdir).st_uid != my_uid:
+                continue
+            stat_txt = open(f"{pdir}/stat").read()
+            rpar = stat_txt.rfind(")")
+            if rpar < 0:
+                continue
+            name = stat_txt[stat_txt.find("(") + 1:rpar]
+            if protected(name):
+                continue
+            fields = stat_txt[rpar + 2:].split()
+            ticks = int(fields[11]) + int(fields[12])
+            rss = int(fields[21]) * _PAGE_SIZE
+            out[pid] = (name, ticks, rss)
+        except (OSError, ValueError, IndexError):
+            continue
+    return out
+
+
+def _get_power_profile():
+    try:
+        bus = _bt_bus()
+        res = bus.call_sync("net.hadess.PowerProfiles", "/net/hadess/PowerProfiles",
+                            "org.freedesktop.DBus.Properties", "Get",
+                            GLib.Variant("(ss)", ("net.hadess.PowerProfiles", "ActiveProfile")),
+                            GLib.VariantType("(v)"), Gio.DBusCallFlags.NONE, 500, None)
+        return res.unpack()[0]
+    except Exception:  # noqa: BLE001
+        return sh("powerprofilesctl", "get").strip()
+
+
+def _set_power_profile(prof):
+    try:
+        bus = _bt_bus()
+        bus.call_sync("net.hadess.PowerProfiles", "/net/hadess/PowerProfiles",
+                      "org.freedesktop.DBus.Properties", "Set",
+                      GLib.Variant("(ssv)", ("net.hadess.PowerProfiles", "ActiveProfile", GLib.Variant("s", prof))),
+                      None, Gio.DBusCallFlags.NONE, 1000, None)
+    except Exception:  # noqa: BLE001
+        sh("powerprofilesctl", "set", prof)
+
+
+def _max_volume_setting():
+    try:
+        with open(os.path.join(HOME, ".config/desktop-studio/settings.json")) as f:
+            v = int(json.load(f).get("sound", {}).get("max_volume", 150))
+            return v if 50 <= v <= 200 else 150
+    except Exception:  # noqa: BLE001
+        return 150
 
 
 def sh(*cmd, timeout=10):
@@ -610,7 +769,7 @@ class BluetoothPanel:
         self.seen_devices = {}
         self.known_names = {}
         self.last_data = None
-        self.agent_reg = _bt_register_agent()
+        self.agent_reg = 0
         ON_CLOSE.append(self._cleanup)
 
         cached = cache_get("bluetooth")
@@ -621,6 +780,7 @@ class BluetoothPanel:
             self.show((cached[0], False, self.adapter_path, cached[1]), live=False)
         else:
             self.status.set_text("Loading devices…")
+        bg(_bt_register_agent, lambda rid: setattr(self, "agent_reg", rid))
         self.refresh()
         GLib.timeout_add(1500, self._tick)
 
@@ -1118,15 +1278,12 @@ class SystemPanel:
         foot.append(btn("Mission Center", lambda: (subprocess.Popen(["uwsm", "app", "--", "missioncenter"]), app_quit()), "pillbtn"))
         root.append(foot)
         self.widget = root
-        psutil.cpu_percent()
-        for p in psutil.process_iter():
-            try:
-                p.cpu_percent()
-            except psutil.Error:
-                pass
+        self._prev_cpu = _proc_cpu_totals()
+        self._prev_procs = {}
+        self._prev_ts = time.monotonic()
         self.set_sort("cpu")
-        self.profile()
-        self.update()
+        bg(_get_power_profile, self._apply_profile)
+        GLib.idle_add(lambda: (self.update(), False)[1])
         GLib.timeout_add(700, lambda: (self.update(), False)[1])
         GLib.timeout_add_seconds(2, self.update)
 
@@ -1135,13 +1292,17 @@ class SystemPanel:
         for kk, b in self.sortbtn.items():
             (b.add_css_class if kk == k else b.remove_css_class)("on")
 
-    def profile(self):
-        cur = sh("powerprofilesctl", "get").strip()
+    def _apply_profile(self, cur):
         for p, b in self.ppbtn.items():
             (b.add_css_class if p == cur else b.remove_css_class)("on")
+        return False
+
+    def profile(self):
+        bg(_get_power_profile, self._apply_profile)
 
     def set_profile(self, p):
-        bg(lambda: sh("powerprofilesctl", "set", p), lambda _: self.profile())
+        self._apply_profile(p)
+        bg(lambda: _set_power_profile(p), lambda _: self.profile())
 
     def setbar(self, key, pct, text, hot=False):
         lb, val = self.bars[key]
@@ -1150,46 +1311,60 @@ class SystemPanel:
         val.set_text(text)
 
     def update(self):
-        cpu = psutil.cpu_percent()
+        now = time.monotonic()
+        tot, idle = _proc_cpu_totals()
+        ptot, pidle = self._prev_cpu
+        dt_tot = tot - ptot
+        cpu = (1.0 - (idle - pidle) / dt_tot) * 100.0 if dt_tot > 0 else 0.0
+        self._prev_cpu = (tot, idle)
         self.spark.push(cpu)
-        self.setbar("cpu", cpu, f"{cpu:4.0f}%  {psutil.cpu_freq().current / 1000:.1f}GHz" if psutil.cpu_freq() else f"{cpu:.0f}%", cpu > 85)
-        vm = psutil.virtual_memory()
-        self.setbar("ram", vm.percent, f"{vm.used / 2**30:.1f}/{vm.total / 2**30:.0f} GB", vm.percent > 90)
-        sw = psutil.swap_memory()
-        self.setbar("swap", sw.percent, f"{sw.used / 2**30:.1f}/{sw.total / 2**30:.0f} GB")
-        du = psutil.disk_usage("/")
-        self.setbar("disk", du.percent, f"{du.used / 2**30:.0f}/{du.total / 2**30:.0f} GB", du.percent > 90)
-        try:
-            t = psutil.sensors_temperatures().get("coretemp", [])[0].current
+        ghz = _cpu_freq_ghz()
+        self.setbar("cpu", cpu, f"{cpu:4.0f}%  {ghz:.1f}GHz" if ghz > 0 else f"{cpu:.0f}%", cpu > 85)
+        mi = _proc_meminfo()
+        mtot = mi.get("MemTotal", 1)
+        mavail = mi.get("MemAvailable", 0)
+        mused = max(0, mtot - mavail)
+        mpct = mused * 100.0 / mtot
+        self.setbar("ram", mpct, f"{mused / 2**30:.1f}/{mtot / 2**30:.0f} GB", mpct > 90)
+        stot = mi.get("SwapTotal", 0)
+        sused = max(0, stot - mi.get("SwapFree", 0))
+        spct = (sused * 100.0 / stot) if stot else 0.0
+        self.setbar("swap", spct, f"{sused / 2**30:.1f}/{stot / 2**30:.0f} GB")
+        st = os.statvfs("/")
+        dtot = st.f_blocks * st.f_frsize
+        dfree = st.f_bavail * st.f_frsize
+        dused = max(0, dtot - dfree)
+        dpct = (dused * 100.0 / dtot) if dtot else 0.0
+        self.setbar("disk", dpct, f"{dused / 2**30:.0f}/{dtot / 2**30:.0f} GB", dpct > 90)
+        t = _coretemp()
+        if t is not None:
             self.setbar("temp", t, f"{t:.0f}°C", t > 85)
-        except (IndexError, AttributeError):
+        else:
             self.setbar("temp", 0, "n/a")
-        b = psutil.sensors_battery()
+        b = _battery_info()
         if b:
-            state = "charging" if b.power_plugged else (f"{b.secsleft // 3600}h{b.secsleft % 3600 // 60:02d}m left" if b.secsleft > 0 else "")
-            self.setbar("bat", b.percent, f"{b.percent:.0f}% {state}"[:13], b.percent < 15 and not b.power_plugged)
-        up = time.time() - psutil.boot_time()
+            pct, plugged = b
+            state = "charging" if plugged else ""
+            self.setbar("bat", pct, f"{pct:.0f}% {state}"[:13], pct < 15 and not plugged)
+        up = _uptime_sec()
         self.uptime.set_text(f"up {int(up // 3600)}h {int(up % 3600 // 60)}m")
-        self.fill_procs()
+        self.fill_procs(now - self._prev_ts)
+        self._prev_ts = now
         return True
 
-    def fill_procs(self):
+    def fill_procs(self, elapsed=1.0):
+        cur = _scan_procs(os.getuid(), os.getpid())
+        prev = self._prev_procs
+        self._prev_procs = cur
+        denom = max(0.05, elapsed) * _CLK_TCK
         apps = {}
-        me = os.getpid()
-        for p in psutil.process_iter(["name", "username", "memory_info"]):
-            try:
-                if p.pid == me or p.info["username"] != USER:
-                    continue
-                name = p.info["name"]
-                if protected(name):
-                    continue
-                a = apps.setdefault(name, {"cpu": 0.0, "mem": 0, "pids": []})
-                a["cpu"] += p.cpu_percent()
-                a["mem"] += p.info["memory_info"].rss
-                a["pids"].append(p.pid)
-            except (psutil.Error, OSError, AttributeError):
-                pass
-        ncpu = psutil.cpu_count() or 1
+        for pid, (name, ticks, rss) in cur.items():
+            p_entry = prev.get(pid)
+            pct = ((ticks - p_entry[1]) / denom * 100.0) if (p_entry and p_entry[0] == name and ticks >= p_entry[1]) else 0.0
+            a = apps.setdefault(name, {"cpu": 0.0, "mem": 0, "pids": []})
+            a["cpu"] += pct
+            a["mem"] += rss
+            a["pids"].append(pid)
         top = sorted(apps.items(), key=lambda kv: -kv[1][self.sort])[:6]
         clear(self.procs)
         for name, a in top:
@@ -1198,7 +1373,7 @@ class SystemPanel:
             row.append(lbl(name, hexpand=True, ellipsize=3, max_width_chars=20))
             if len(a["pids"]) > 1:
                 row.append(lbl(f"×{len(a['pids'])}", "muted"))
-            row.append(lbl(f"{a['cpu'] / ncpu:4.1f}%", "statval", width_chars=6, xalign=1))
+            row.append(lbl(f"{a['cpu'] / _NCPU:4.1f}%", "statval", width_chars=6, xalign=1))
             row.append(lbl(f"{a['mem'] / 2**20:5.0f} MB", "statval", width_chars=8, xalign=1))
             kill = btn("×", lambda pids=a["pids"], n=name: self.end(pids, n), "pillbtn", "danger")
             kill.set_tooltip_text(f"End {name}")
@@ -1213,9 +1388,9 @@ class SystemPanel:
                 pass
 
         def later():
-            alive = [p for p in pids if psutil.pid_exists(p)]
-            for p in alive:
+            for p in pids:
                 try:
+                    os.kill(p, 0)
                     os.kill(p, signal.SIGKILL)
                 except OSError:
                     pass
@@ -1224,7 +1399,7 @@ class SystemPanel:
         GLib.timeout_add(2500, later)
 
 
-def audio_devices(kind, runner):
+def audio_devices(kind, runner, default=None):
     """[(name, friendly description)] for real outputs/inputs: no monitors, no EQ node, no unplugged HDMI."""
     import json as _j
     import re as _r
@@ -1232,7 +1407,8 @@ def audio_devices(kind, runner):
         items = _j.loads(runner("pactl", "-f", "json", "list", kind + "s") or "[]")
     except ValueError:
         items = []
-    default = runner("pactl", f"get-default-{kind}").strip()
+    if default is None:
+        default = runner("pactl", f"get-default-{kind}").strip()
     out = []
     for d in items:
         n, desc = d.get("name", ""), d.get("description", "")
@@ -1492,7 +1668,7 @@ class AudioPanel:
         row.append(mute)
         col = vbox(2, hexpand=True)
         col.append(lbl(name, "stat"))
-        top = 100 if source else int(sh(os.path.join(HOME, ".local/bin/volume"), "max").strip() or 150)
+        top = 100 if source else _max_volume_setting()
         sc = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, top, 1)
         sc.set_draw_value(False)
         if top > 100:
@@ -1518,7 +1694,7 @@ class AudioPanel:
     def fill_sinks(self):
         clear(self.sinks)
         default = sh("pactl", "get-default-sink").strip()
-        for name, nice in audio_devices("sink", sh):
+        for name, nice in audio_devices("sink", sh, default=default):
             row = hbox(10)
             row.add_css_class("row")
             if name == default:

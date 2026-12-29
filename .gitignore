@@ -4,6 +4,8 @@ build/
 out/
 __pycache__/
 *.pyc
+desktop/home/.local/share/desktop-studio/native/desktop-panel
+desktop/home/.local/share/desktop-studio/native/desktop-launcher
 
 # website lives locally here and is deployed separately (not pushed to enishi-os GitHub)
 site/

@@ -46,6 +46,15 @@ system_setup() {
     say "New users get the Enishi desktop (/etc/skel)"
     cp -r "$SRC/home/." /etc/skel/
 
+    # Build native C fast-paths for top bar panels & app launcher if build tools are available
+    if [ -f "$SRC/home/.local/share/desktop-studio/native/Makefile" ] && command -v gcc >/dev/null 2>&1 && command -v make >/dev/null 2>&1 && command -v pkg-config >/dev/null 2>&1; then
+        say "Building native C panels & launcher"
+        tmpb=$(mktemp -d)
+        cp -r "$SRC/home/.local/share/desktop-studio/native/." "$tmpb/"
+        make -C "$tmpb" PREFIX=/usr/local/bin install >/dev/null 2>&1 || say "Native build skipped (falling back to Python panels)"
+        rm -rf "$tmpb"
+    fi
+
     say "Services"
     systemctl enable desktop-admin-restore.service power-profiles-daemon.service bluetooth.service 2>/dev/null || true
     gtk-update-icon-cache -q -t /usr/share/icons/hicolor 2>/dev/null || true
@@ -118,6 +127,15 @@ user_setup() {
         fi
     done < <(find "$SRC/home" -type f -print0)
     cp -r "$SRC/home/." "$home/"
+    # Build native C fast-paths into ~/.local/bin if not already installed system-wide
+    if [ ! -x /usr/local/bin/desktop-panel ] && [ -f "$SRC/home/.local/share/desktop-studio/native/Makefile" ] && command -v gcc >/dev/null 2>&1 && command -v make >/dev/null 2>&1 && command -v pkg-config >/dev/null 2>&1; then
+        say "Building native C panels & launcher for $user"
+        local tmpb
+        tmpb=$(mktemp -d)
+        cp -r "$SRC/home/.local/share/desktop-studio/native/." "$tmpb/"
+        make -C "$tmpb" PREFIX="$home/.local/bin" install >/dev/null 2>&1 || true
+        rm -rf "$tmpb"
+    fi
     [ "$(id -u)" = 0 ] && chown -R "$user:$group" "$home/.config" "$home/.local"
     [ -d "$backup" ] && [ "$(id -u)" = 0 ] && chown -R "$user:$group" "$backup"
     rm -f "$home/.local/state/enishi/firstrun-done"      # adapt to this PC at the next login

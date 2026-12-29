@@ -277,32 +277,50 @@ class Window(Adw.ApplicationWindow):
             page.add(g)
         self.font_rows = []
 
-        # ---- widgets
-        page = Adw.PreferencesPage()
-        self.stack.add_titled_with_icon(page, "widgets", "Widgets", "view-app-grid-symbolic")
-        self.build_widgets(page)
+        # ---- widgets (lazy-built when opened)
+        self._widgets_page = Adw.PreferencesPage()
+        self.stack.add_titled_with_icon(self._widgets_page, "widgets", "Widgets", "view-app-grid-symbolic")
 
-        # ---- lock screen
-        page = Adw.PreferencesPage()
-        self.stack.add_titled_with_icon(page, "lock", "Lock screen", "system-lock-screen-symbolic")
-        self.build_lock(page)
+        # ---- lock screen (lazy-built when opened)
+        self._lock_page = Adw.PreferencesPage()
+        self.stack.add_titled_with_icon(self._lock_page, "lock", "Lock screen", "system-lock-screen-symbolic")
 
-        # ---- pets
-        page = Adw.PreferencesPage()
-        self.stack.add_titled_with_icon(page, "pets", "Pets", "face-smile-big-symbolic")
-        self.build_pets(page)
+        # ---- pets (lazy-built when opened)
+        self._pets_page = Adw.PreferencesPage()
+        self.stack.add_titled_with_icon(self._pets_page, "pets", "Pets", "face-smile-big-symbolic")
+
+        self._built_tabs = set()
+        self.stack.connect("notify::visible-child-name", self._on_tab_change)
 
         tv.set_content(self.stack)
         if START_PAGE in ("theme", "bar", "workspaces", "fonts", "widgets", "lock", "pets"):
             self.stack.set_visible_child_name(START_PAGE)
         self.toasts.set_child(tv)
         self.set_content(self.toasts)
-        self.fill_themes()
-        self.fill_ws()
-        self.fill_fonts()
+        self._ensure_tab(self.stack.get_visible_child_name() or "theme")
         kc = Gtk.EventControllerKey()
         kc.connect("key-pressed", lambda c, kv, *_: (self.close(), True)[1] if kv == Gdk.KEY_Escape else False)
         self.add_controller(kc)
+
+    def _on_tab_change(self, stack, _pspec):
+        self._ensure_tab(stack.get_visible_child_name())
+
+    def _ensure_tab(self, name):
+        if not name or name in self._built_tabs:
+            return
+        self._built_tabs.add(name)
+        if name == "theme":
+            self.fill_themes()
+        elif name == "workspaces":
+            self.fill_ws()
+        elif name == "fonts":
+            self.fill_fonts()
+        elif name == "widgets":
+            self.build_widgets(self._widgets_page)
+        elif name == "lock":
+            self.build_lock(self._lock_page)
+        elif name == "pets":
+            self.build_pets(self._pets_page)
 
     def card(self, child_widgets, current, css):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
@@ -1015,8 +1033,10 @@ class Window(Adw.ApplicationWindow):
 
         def done():
             self.s = D.load()
-            self.fill_themes()
-            self.fill_ws()
+            if "theme" in self._built_tabs:
+                self.fill_themes()
+            if "workspaces" in self._built_tabs:
+                self.fill_ws()
             if msg:
                 self.toasts.add_toast(Adw.Toast(title=msg, timeout=2))
         threading.Thread(target=work, daemon=True).start()

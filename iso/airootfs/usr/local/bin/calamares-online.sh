@@ -62,6 +62,11 @@ EOF
         sudo pacman -S --noconfirm kpmcore
     fi
     # shellcheck disable=SC2086
+    if ldd $libs 2>/dev/null | grep -q "libboost_.*not found"; then
+        echo "Updating boost-libs to match the installer..."
+        sudo pacman -S --noconfirm boost-libs
+    fi
+    # shellcheck disable=SC2086
     if ldd $libs 2>/dev/null | grep -q "not found"; then
         ldd $libs 2>/dev/null | grep "not found" | sort -u
         echo; echo "The installer is missing the libraries above. Please report this at https://github.com/TapasviMadhak/enishi-os/issues"

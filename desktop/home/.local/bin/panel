@@ -1,3 +1,12 @@
 #!/usr/bin/env bash
-# panel calendar|bluetooth|network|system|audio  — toggle a drop-down panel under the bar
+# panel calendar|bluetooth|network|system|audio|media  — toggle a drop-down panel under the bar
+# Uses native C binary desktop-panel when available; set PANEL_PYTHON=1 to use panel.py.
+export GSK_RENDERER="${GSK_RENDERER:-cairo}"
+if [ "${PANEL_PYTHON:-0}" != "1" ]; then
+    if [ -x "$HOME/.local/bin/desktop-panel" ]; then
+        LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so exec "$HOME/.local/bin/desktop-panel" "$@"
+    elif BIN=$(command -v desktop-panel 2>/dev/null); then
+        LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so exec "$BIN" "$@"
+    fi
+fi
 LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so exec python3 "$HOME/.local/share/desktop-studio/panel.py" "$@"

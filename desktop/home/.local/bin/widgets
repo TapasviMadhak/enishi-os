@@ -16,7 +16,7 @@ wanted() {
 start() {
     running && return 0
     wanted || return 0
-    LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so setsid -f python3 "$HOME/.local/share/desktop-studio/widgets.py" \
+    GSK_RENDERER="${GSK_RENDERER:-cairo}" LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so setsid -f python3 "$HOME/.local/share/desktop-studio/widgets.py" \
         >/dev/null 2>&1
 }
 set_arrange() {

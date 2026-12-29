@@ -6,3 +6,7 @@
 # library without it. (On the live system, calamares-online.sh also updates kpmcore if Calamares
 # is rebuilt first.)
 https://archive.archlinux.org/packages/k/kpmcore/kpmcore-26.08.3-1-x86_64.pkg.tar.zst
+#
+# boost-libs: Arch moved boost-libs to 1.93.0 (Dec 2026), but CachyOS's Calamares is still
+# built against libboost_python314.so.1.92.0. Remove once build.sh passes without it.
+https://archive.archlinux.org/packages/b/boost-libs/boost-libs-1.92.0-2-x86_64.pkg.tar.zst
